@@ -1,4 +1,8 @@
-// zigbee2mqtt external converter for ZBee154 (Hanshow Nebular 154, v0.3.0+)
+// zigbee2mqtt external converter for ZBee154 (Hanshow Nebular 154, v0.2.9+)
+//
+// Installation: copy this file into zigbee2mqtt's configured `external_converters` folder (default
+// `data/external_converters/`), set `advanced.enable_external_js: true` in `configuration.yaml`
+// (required in zigbee2mqtt 2.11.0+), and restart zigbee2mqtt.
 
 import {Zcl} from 'zigbee-herdsman';
 import {presets as e, access as ea} from 'zigbee-herdsman-converters/lib/exposes';
@@ -7,7 +11,7 @@ import {battery, identify, deviceAddCustomCluster, commandsOnOff} from 'zigbee-h
 const PANEL_CLUSTER = 'manuSpecificZBee154Panel';
 const PANEL_KEYS = ['layout', 'icon', 'line1', 'line2', 'line3', 'line4', 'accent', 'notify_led', 'invert'];
 const LINE_KEYS = ['line1', 'line2', 'line3', 'line4'];
-const MAX_LINE_LEN = 16;
+const MAX_LINE_LEN = 36;
 const MAX_QR_LEN = 106;
 const MAX_ZCL_BYTES = 64;
 const ACTIVE_OPTS = {sendWhen: 'active'};
@@ -22,10 +26,31 @@ const layoutByName = {classic: 0, sensor: 1, alert: 2, qr: 3, chart: 4};
 const layoutByValue = {0: 'classic', 1: 'sensor', 2: 'alert', 3: 'qr', 4: 'chart'};
 
 const iconByName = {
-    none: 0, thermometer: 1, humidity: 2, door_open: 3, door_closed: 4, window_open: 5,
-    lock: 6, unlock: 7, sun: 8, cloud: 9, rain: 10, snow: 11, trash: 12, washer: 13,
-    water_drop: 14, flame: 15, wifi: 16, battery_low: 17, alert: 18, check: 19,
-    cross: 20, bell: 21, lightbulb: 22, plug: 23, home: 24,
+    none: 0,
+    thermometer: 1,
+    humidity: 2,
+    door_open: 3,
+    door_closed: 4,
+    window_open: 5,
+    lock: 6,
+    unlock: 7,
+    sun: 8,
+    cloud: 9,
+    rain: 10,
+    snow: 11,
+    trash: 12,
+    washer: 13,
+    water_drop: 14,
+    flame: 15,
+    wifi: 16,
+    battery_low: 17,
+    alert: 18,
+    check: 19,
+    cross: 20,
+    bell: 21,
+    lightbulb: 22,
+    plug: 23,
+    home: 24,
 };
 const iconByValue = Object.fromEntries(Object.entries(iconByName).map(([k, v]) => [v, k]));
 
@@ -42,14 +67,17 @@ const normalizeText = (rawVal, maxChars) => {
 
 const encodeChartPoints = (rawVal) => {
     if (Array.isArray(rawVal)) {
-        return rawVal.slice(0, 44).map((v) => String.fromCharCode(32 + Math.max(0, Math.min(94, Math.round(Number(v) || 0))))).join('');
+        return rawVal
+            .slice(0, 44)
+            .map((v) => String.fromCharCode(32 + Math.max(0, Math.min(92, Math.round(Number(v) || 0)))))
+            .join('');
     }
     return String(rawVal ?? '').slice(0, 44);
 };
 
 const estimateAttrBytes = (attrName, val) => {
     if (attrName === 'accent' || attrName === 'notifyLed' || attrName === 'invert' || attrName === 'layout') return 4;
-    if (attrName === 'icon') return 5; // 2B attrId + 1B UINT16 + 2B val
+    if (attrName === 'icon') return 5;
     return 4 + new TextEncoder().encode(String(val)).length;
 };
 
@@ -123,7 +151,10 @@ const tzLocal = {
                     payload.notifyLed = num;
                     state.notify_led = ledByValue[num];
                 } else if (k === 'invert') {
-                    const boolVal = typeof rawVal === 'boolean' ? rawVal : (rawVal === 'true' || rawVal === 1 || rawVal === 'ON' || rawVal === '1');
+                    const boolVal =
+                        typeof rawVal === 'boolean'
+                            ? rawVal
+                            : rawVal === 'true' || rawVal === 1 || rawVal === 'ON' || rawVal === '1';
                     payload.invert = boolVal;
                     state.invert = boolVal;
                 } else if (k === 'layout') {
@@ -203,18 +234,18 @@ const definition = {
             name: PANEL_CLUSTER,
             ID: 0xfc00,
             attributes: {
-                line1:         {name: 'line1',        ID: 0x0000, type: Zcl.DataType.CHAR_STR, write: true},
-                line2:         {name: 'line2',        ID: 0x0001, type: Zcl.DataType.CHAR_STR, write: true},
-                line3:         {name: 'line3',        ID: 0x0002, type: Zcl.DataType.CHAR_STR, write: true},
-                line4:         {name: 'line4',        ID: 0x0003, type: Zcl.DataType.CHAR_STR, write: true},
-                accent:        {name: 'accent',       ID: 0x0004, type: Zcl.DataType.UINT8,    write: true, max: 0xff},
-                panelTimeouts: {name: 'panelTimeouts',ID: 0x0005, type: Zcl.DataType.UINT8},
-                notifyLed:     {name: 'notifyLed',    ID: 0x0006, type: Zcl.DataType.UINT8,    write: true, max: 0xff},
-                panelTempRaw:  {name: 'panelTempRaw', ID: 0x0007, type: Zcl.DataType.UINT16},
-                invert:        {name: 'invert',       ID: 0x0008, type: Zcl.DataType.BOOLEAN,  write: true},
-                icon:          {name: 'icon',         ID: 0x0009, type: Zcl.DataType.UINT16,   write: true, max: 0xffff},
-                layout:        {name: 'layout',       ID: 0x000a, type: Zcl.DataType.UINT8,    write: true, max: 0xff},
-                refreshSeq:    {name: 'refreshSeq',   ID: 0x000b, type: Zcl.DataType.UINT16},
+                line1:         {name: 'line1',         ID: 0x0000, type: Zcl.DataType.CHAR_STR, write: true},
+                line2:         {name: 'line2',         ID: 0x0001, type: Zcl.DataType.CHAR_STR, write: true},
+                line3:         {name: 'line3',         ID: 0x0002, type: Zcl.DataType.CHAR_STR, write: true},
+                line4:         {name: 'line4',         ID: 0x0003, type: Zcl.DataType.CHAR_STR, write: true},
+                accent:        {name: 'accent',        ID: 0x0004, type: Zcl.DataType.UINT8,    write: true, max: 0xff},
+                panelTimeouts: {name: 'panelTimeouts', ID: 0x0005, type: Zcl.DataType.UINT8},
+                notifyLed:     {name: 'notifyLed',     ID: 0x0006, type: Zcl.DataType.UINT8,    write: true, max: 0xff},
+                panelTempRaw:  {name: 'panelTempRaw',  ID: 0x0007, type: Zcl.DataType.UINT16},
+                invert:        {name: 'invert',        ID: 0x0008, type: Zcl.DataType.BOOLEAN,  write: true},
+                icon:          {name: 'icon',          ID: 0x0009, type: Zcl.DataType.UINT16,   write: true, max: 0xffff},
+                layout:        {name: 'layout',        ID: 0x000a, type: Zcl.DataType.UINT8,    write: true, max: 0xff},
+                refreshSeq:    {name: 'refreshSeq',    ID: 0x000b, type: Zcl.DataType.UINT16},
             },
             commands: {},
             commandsResponse: {},
@@ -235,10 +266,10 @@ const definition = {
     exposes: [
         e.enum('layout', ea.ALL, Object.keys(layoutByName)).withDescription('Display layout mode'),
         e.enum('icon', ea.ALL, Object.keys(iconByName)).withDescription('Icon for sensor/alert layouts'),
-        e.text('line1', ea.ALL).withDescription('Line 1 (or Big Value in sensor, Header in alert, QR payload up to 106 chars in qr)'),
-        e.text('line2', ea.ALL).withDescription('Line 2 (or Title in sensor, Big Value in chart, Caption in qr)'),
-        e.text('line3', ea.ALL).withDescription('Line 3 (or Subtitle)'),
-        e.text('line4', ea.ALL).withDescription('Line 4 (or chart values array/string in chart layout)'),
+        e.text('line1', ea.ALL).withDescription('classic: Line 1 | sensor: Big value (23.4°C) | alert: Banner title | qr: URL/Wi-Fi (<=106B) | chart: Title'),
+        e.text('line2', ea.ALL).withDescription('classic: Line 2 | sensor: Header | alert: Body 1 | qr: Caption | chart: Big value'),
+        e.text('line3', ea.ALL).withDescription('classic: Line 3 | sensor: Subtitle | alert: Body 2 | chart: Footer'),
+        e.text('line4', ea.ALL).withDescription('classic: Line 4 | sensor: Footer (e.g. Updated) | alert: Body 3 | chart: Points [0..92]'),
         e.enum('accent', ea.ALL, ['normal', 'yellow', 'red']).withDescription('Accent / text colour'),
         e.binary('invert', ea.ALL, true, false).withDescription('Dark theme'),
         e.enum('notify_led', ea.ALL, ['off', 'red', 'green', 'blue', 'yellow']).withDescription('Pulse-blink LED alert (5 s)'),
