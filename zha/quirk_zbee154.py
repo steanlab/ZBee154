@@ -8,7 +8,7 @@ from zigpy.zcl.foundation import ZCLAttributeDef
 
 
 class ZBee154PanelAccent(t.enum8):
-    """Text colour for all four lines at once (background always stays white)."""
+    """Accent / text colour."""
 
     Normal = 0x00
     Yellow = 0x01
@@ -25,8 +25,18 @@ class ZBee154PanelLed(t.enum8):
     Yellow = 0x04
 
 
+class ZBee154PanelLayout(t.enum8):
+    """Display layout mode."""
+
+    Classic = 0x00
+    Sensor = 0x01
+    Alert = 0x02
+    QR = 0x03
+    Chart = 0x04
+
+
 class ZBee154PanelCluster(CustomCluster):
-    """Cluster 0xFC00: e-paper panel text/accent, timeouts, raw temp, invert, and LED notifications."""
+    """Cluster 0xFC00: e-paper panel layouts, icons, text, accent, diagnostics, and LED notifications."""
 
     cluster_id = 0xFC00
     name = "ZBee154 Panel"
@@ -61,11 +71,38 @@ class ZBee154PanelCluster(CustomCluster):
         invert = ZCLAttributeDef(
             id=0x0008, type=t.Bool, access="rw", is_manufacturer_specific=False
         )
+        icon = ZCLAttributeDef(
+            id=0x0009, type=t.uint16_t, access="rw", is_manufacturer_specific=False
+        )
+        layout = ZCLAttributeDef(
+            id=0x000A, type=ZBee154PanelLayout, access="rw", is_manufacturer_specific=False
+        )
+        refresh_seq = ZCLAttributeDef(
+            id=0x000B, type=t.uint16_t, access="r", is_manufacturer_specific=False
+        )
 
 
 (
     QuirkBuilder("steanlab", "ZBee154")
     .replaces(ZBee154PanelCluster, endpoint_id=1)
+    .enum(
+        "layout",
+        ZBee154PanelLayout,
+        cluster_id=ZBee154PanelCluster.cluster_id,
+        endpoint_id=1,
+        translation_key="layout",
+        fallback_name="Layout",
+    )
+    .number(
+        "icon",
+        cluster_id=ZBee154PanelCluster.cluster_id,
+        endpoint_id=1,
+        min_value=0,
+        max_value=24,
+        step=1,
+        translation_key="icon",
+        fallback_name="Icon ID",
+    )
     .enum(
         "accent",
         ZBee154PanelAccent,
@@ -102,6 +139,13 @@ class ZBee154PanelCluster(CustomCluster):
         endpoint_id=1,
         translation_key="panel_temp_raw",
         fallback_name="Panel temp raw",
+    )
+    .sensor(
+        "refresh_seq",
+        cluster_id=ZBee154PanelCluster.cluster_id,
+        endpoint_id=1,
+        translation_key="refresh_seq",
+        fallback_name="Refresh seq",
     )
     .add_to_registry()
 )
