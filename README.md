@@ -6,16 +6,41 @@ Zigbee 3.0 End Device firmware for the **Hanshow Nebular 154** e-paper tag (1.54
 >
 > Use at your own risk, no warranty. Unofficial: not affiliated with Hanshow, Telink, the Zigbee Alliance / Connectivity Standards Alliance, Home Assistant or Koenkk/zigbee2mqtt.
 
-## What it does
+## What it does (v0.2.8+)
 
-- **200x200 four-colour e-paper panel** (custom cluster `0xFC00`): shows up to **four lines of uppercase ASCII text** (up to 16 characters per line) with a selectable **colour accent** (`normal` black / `yellow` / `red`) on a white background, plus a read-only `panel_timeouts` diagnostic counter (`0` on a healthy panel).
-- **LED alert notifications from Home Assistant** (attribute `0x0006` on cluster `0xFC00`): battery-friendly pulse-blink (`off` / `red` / `green` / `blue` / `yellow`, 60 ms on / 440 ms off, auto-stops after 5 s) without triggering a 25 s screen refresh.
-- **NFC tap as button & Zigbee trigger**: tapping the tag wakes it from deep sleep, fades the blue LED for 5 s, runs a 30 s fast-poll burst + Poll Control check-in (or immediate rejoin if the parent was lost), and sends a standard Zigbee **`On/Off` `Toggle` command** (`0x0006` client cluster) to bound devices / the coordinator (`zha_event` in ZHA, `action: toggle` in zigbee2mqtt).
-- **Battery** (Power Configuration cluster): voltage and percentage read via the SDK's `battery.c`.
-- **Poll Control, Diagnostics, Scenes, Identify**: standard clusters from the SDK template (note: `Identify` is registered, while physical LED blinking is handled via NFC tap and `0xFC00` `notify_led`).
-- **OTA** (Zigbee OTA Upgrade cluster): over-the-air firmware updates via zigbee2mqtt / ZHA using the `.zigbee` file.
+- **Standard Zigbee 3.0 End Device**: Power Configuration (battery voltage & percentage), Identify (green LED blink), Poll Control (`sendWhen: 'active'` queue support), OTA Upgrade (`.zigbee`), and outgoing `On/Off` `Toggle` (`0x0006`) on NFC tap.
+- **200×200 four-colour BWRY e-paper (`0xFC00`)** with 5 built-in layouts (`classic`, `sensor`, `alert`, `qr`, `chart`), dark mode (`invert`), and `normal`/`yellow`/`red` accents.
+- **Multi-language UTF-8 font (`5×9`)**: English, Russian, Ukrainian (`Ґ Є І Ї`), Belarusian (`Ў`), Polish (`Ą Ć Ę Ł Ń Ó Ś Ź Ż`), Lithuanian (`Č Ė Į Š Ų Ū Ž`), plus UI symbols (`° № ± € £ ₴ ↑ ↓ ← → ✓ ✕ • « »`).
+- **24 built-in pixel-art icons** (thermometer, humidity, doors/windows, locks, weather, trash, washer, Wi-Fi, alerts, etc.) and **on-device QR code generator** (Versions 1–5 EC-L, up to 106 bytes — no bitmap transfers needed).
+- **NV flash persistence & power safety**: saves display state across battery swaps, enforces `< 2450 mV` brownout protection before EPD refreshes, and reports `panel_timeouts`, `panel_temp`, and `refresh_seq` after refreshes.
+- **UART/SWire-friendly recovery**: keeps `PA7` (`LED_BLUE` / `SWS`) in `AS_SWIRE` mode during boot recovery and idle/sleep so wired re-flashing stays accessible.
 
-Both a [ZHA quirk](zha/README.md) and a [zigbee2mqtt external converter](z2m/README.md) are included for cluster `0xFC00`.
+### zigbee2mqtt examples (`zigbee2mqtt/<friendly_name>/set`)
+
+Classic 4-line text (UTF-8):
+```json
+{"layout": "classic", "line1": "№ 14 ПРИХОЖАЯ", "line2": "ŚMIECI: JUTRO", "line3": "ŠILUMA: 22.5°C", "line4": "ДВЕРІ ЗАЧИНЕНІ", "accent": "red"}
+```
+
+Sensor widget:
+```json
+{"layout": "sensor", "icon": "thermometer", "line1": "23.4°C", "line2": "ГОСТИНАЯ", "line3": "ВЛАЖНОСТЬ: 48%", "accent": "normal", "invert": false}
+```
+
+Alert banner:
+```json
+{"layout": "alert", "icon": "door_open", "line1": "ВНИМАНИЕ", "line2": "ВХОДНАЯ ДВЕРЬ", "line3": "ОТКРЫТА 10 МИН", "accent": "red"}
+```
+
+On-device QR code (Wi-Fi / Home Assistant URL):
+```json
+{"layout": "qr", "line1": "WIFI:T:WPA;S:GuestNet;P:Secret123;;", "line2": "GUEST WI-FI", "accent": "normal"}
+```
+
+Sparkline chart:
+```json
+{"layout": "chart", "line1": "ТЕМПЕРАТУРА", "line2": "24.1°C", "line3": "24H HISTORY", "line4": [20, 24, 30, 42, 58, 75, 80, 62, 48, 40, 55, 70], "accent": "yellow"}
+```
 
 ## Quick start
 
