@@ -1,8 +1,4 @@
 // zigbee2mqtt external converter for ZBee154 (Hanshow Nebular 154, v0.3.0+)
-//
-// Installation: copy this file into zigbee2mqtt's configured `external_converters` folder (default
-// `data/external_converters/`), set `advanced.enable_external_js: true` in `configuration.yaml`
-// (required in zigbee2mqtt 2.11.0+), and restart zigbee2mqtt.
 
 import {Zcl} from 'zigbee-herdsman';
 import {presets as e, access as ea} from 'zigbee-herdsman-converters/lib/exposes';
@@ -24,6 +20,8 @@ const ledByValue = {0: 'off', 1: 'red', 2: 'green', 3: 'blue', 4: 'yellow'};
 
 const layoutByName = {classic: 0, sensor: 1, alert: 2, qr: 3, chart: 4};
 const layoutByValue = {0: 'classic', 1: 'sensor', 2: 'alert', 3: 'qr', 4: 'chart'};
+
+const statusByValue = {0: 'ok', 1: 'refreshing', 2: 'low_battery_skip', 3: 'busy_timeout', 4: 'qr_error'};
 
 const iconByName = {
     none: 0,
@@ -67,9 +65,16 @@ const normalizeText = (rawVal, maxChars) => {
 
 const encodeChartPoints = (rawVal) => {
     if (Array.isArray(rawVal)) {
-        return rawVal
-            .slice(0, 44)
-            .map((v) => String.fromCharCode(32 + Math.max(0, Math.min(92, Math.round(Number(v) || 0)))))
+        const nums = rawVal.slice(0, 44).map((v) => Number(v)).filter((v) => Number.isFinite(v));
+        if (nums.length === 0) return '';
+        const min = Math.min(...nums);
+        const max = Math.max(...nums);
+        const span = max - min;
+        return nums
+            .map((v) => {
+                const scaled = span > 0 ? 8 + ((v - min) / span) * 82 : 46;
+                return String.fromCharCode(32 + Math.max(0, Math.min(92, Math.round(scaled))));
+            })
             .join('');
     }
     return String(rawVal ?? '').slice(0, 44);
@@ -78,7 +83,7 @@ const encodeChartPoints = (rawVal) => {
 const estimateAttrBytes = (attrName, val) => {
     if (attrName === 'accent' || attrName === 'notifyLed' || attrName === 'invert' || attrName === 'layout') return 4;
     if (attrName === 'icon') return 5;
-    return 4 + new TextEncoder().encode(String(val)).length;
+    return 4 + Buffer.byteLength(String(val), 'utf8');
 };
 
 const fzLocal = {
@@ -120,6 +125,9 @@ const fzLocal = {
             const rawSeq = msg.data.refreshSeq !== undefined ? msg.data.refreshSeq : msg.data[11];
             if (rawSeq !== undefined) result.refresh_seq = rawSeq;
 
+            const rawStatus = msg.data.panelStatus !== undefined ? msg.data.panelStatus : msg.data[12];
+            if (rawStatus !== undefined) result.panel_status = statusByValue[rawStatus] ?? 'ok';
+
             return Object.keys(result).length ? result : undefined;
         },
     },
@@ -149,7 +157,7 @@ const tzLocal = {
                 } else if (k === 'notify_led') {
                     const num = Object.prototype.hasOwnProperty.call(ledByName, rawVal) ? ledByName[rawVal] : 0;
                     payload.notifyLed = num;
-                    state.notify_led = ledByValue[num];
+                    /* One-shot 5 s pulse: do not cache a persistent LED state */
                 } else if (k === 'invert') {
                     const boolVal =
                         typeof rawVal === 'boolean'
@@ -199,7 +207,7 @@ const tzLocal = {
             for (const chunk of chunks) {
                 await entity.write(PANEL_CLUSTER, chunk, ACTIVE_OPTS);
             }
-            return {state};
+            return Object.keys(state).length ? {state} : undefined;
         },
         convertGet: async (entity, key) => {
             const map = {notify_led: 'notifyLed'};
@@ -207,13 +215,14 @@ const tzLocal = {
         },
     },
     zbee154_panel_diag: {
-        key: ['panel_timeouts', 'panel_temp_raw', 'panel_temp', 'refresh_seq'],
+        key: ['panel_timeouts', 'panel_temp_raw', 'panel_temp', 'refresh_seq', 'panel_status'],
         convertGet: async (entity, key) => {
             const map = {
                 panel_timeouts: 'panelTimeouts',
                 panel_temp_raw: 'panelTempRaw',
                 panel_temp: 'panelTempRaw',
                 refresh_seq: 'refreshSeq',
+                panel_status: 'panelStatus',
             };
             await entity.read(PANEL_CLUSTER, [map[key]], ACTIVE_OPTS);
         },
@@ -246,6 +255,7 @@ const definition = {
                 icon:          {name: 'icon',          ID: 0x0009, type: Zcl.DataType.UINT16,   write: true, max: 0xffff},
                 layout:        {name: 'layout',        ID: 0x000a, type: Zcl.DataType.UINT8,    write: true, max: 0xff},
                 refreshSeq:    {name: 'refreshSeq',    ID: 0x000b, type: Zcl.DataType.UINT16},
+                panelStatus:   {name: 'panelStatus',   ID: 0x000c, type: Zcl.DataType.UINT8},
             },
             commands: {},
             commandsResponse: {},
@@ -269,10 +279,11 @@ const definition = {
         e.text('line1', ea.ALL).withDescription('classic: Line 1 | sensor: Big value (23.4°C) | alert: Banner title | qr: URL/Wi-Fi (<=106B) | chart: Title'),
         e.text('line2', ea.ALL).withDescription('classic: Line 2 | sensor: Header | alert: Body 1 | qr: Caption | chart: Big value'),
         e.text('line3', ea.ALL).withDescription('classic: Line 3 | sensor: Subtitle | alert: Body 2 | chart: Footer'),
-        e.text('line4', ea.ALL).withDescription('classic: Line 4 | sensor: Footer (e.g. Updated) | alert: Body 3 | chart: Points [0..92]'),
+        e.text('line4', ea.ALL).withDescription('classic: Line 4 | sensor: Footer | alert: Body 3 | chart: Numeric array (auto-scaled)'),
         e.enum('accent', ea.ALL, ['normal', 'yellow', 'red']).withDescription('Accent / text colour'),
         e.binary('invert', ea.ALL, true, false).withDescription('Dark theme'),
-        e.enum('notify_led', ea.ALL, ['off', 'red', 'green', 'blue', 'yellow']).withDescription('Pulse-blink LED alert (5 s)'),
+        e.enum('notify_led', ea.SET, ['off', 'red', 'green', 'blue', 'yellow']).withDescription('One-shot pulse-blink LED alert (5 s)'),
+        e.enum('panel_status', ea.STATE_GET, Object.values(statusByValue)).withDescription('Last panel operation status'),
         e.numeric('panel_timeouts', ea.STATE_GET).withValueMin(0).withValueMax(255).withDescription('Panel BUSY timeouts'),
         e.numeric('panel_temp', ea.STATE_GET).withUnit('°C').withDescription('Panel controller temperature'),
         e.numeric('panel_temp_raw', ea.STATE_GET).withValueMin(0).withValueMax(65535).withDescription('Raw CMD 0x40 register'),
