@@ -1,4 +1,4 @@
-// zigbee2mqtt external converter for ZBee154 (Hanshow Nebular 154, v0.2.9+)
+// zigbee2mqtt external converter for ZBee154 (Hanshow Nebular 154, v0.3.0+)
 //
 // Installation: copy this file into zigbee2mqtt's configured `external_converters` folder (default
 // `data/external_converters/`), set `advanced.enable_external_js: true` in `configuration.yaml`
