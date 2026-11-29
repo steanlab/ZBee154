@@ -10,7 +10,7 @@ Unidirectional browser-based UART-SWire flashers (such as `ATC_BLE_OEPL_Image_Up
 
 1. **Immediate Deep Sleep & SWS Power-Down:** `ZigbeeTLc` enters deep sleep with SRAM retention rapidly after boot, powering down both the CPU and the hardware SWire (`SWS` / `PA7`) controller. Without a clean, hardware-synchronized `NRST` pulse (and with the battery removed to prevent parasitic powering through `SWS`), the `0x0602 = 0x05` (CPU Stop) activation burst misses the awake window.
 2. **SPI Flash Write Protection (SR2 / `CMP`):** Internal SPI flash chips used on `TLSR8359` modules can have upper block-protect or Status Register 2 (`CMP`) bits set. Standard 1-byte `WRSR` (`0x01 0x00`) unlock commands do not clear SR2, causing subsequent writes (`0x02`) and erases (`0x20` / `0x60`) to be silently ignored.
-3. **Multi-Address Boot Fallback (`0x00000` -> `0x20000` -> `0x40000`):** The `TLSR8359` Boot ROM scans for the `KNLT` magic header (`+0x08`) sequentially at `0x00000`, `0x20000`, and `0x40000`. Because `ZigbeeTLc` stores an OTA/backup image at `0x40000`, erasing only `0x00000` causes the bootloader to fall back to `0x40000`.
+3. **Multi-Address Boot Fallback (`0x00000` -> `0x20000` -> `0x40000`):** The `TLSR8359` Boot ROM scans for the `KNLT` magic header (`+0x08`) sequentially at `0x00000`, `0x20000`, and `0x40000`. Because `ZigbeeTLc` stores an OTA/backup image at `0x40000`, erasing only `0x00000` causes the bootloader to fall back to `0x20000` or `0x40000`.
 
 > **Warning:** Avoid full chip erase (`0x60` / `Erase All`) on Hanshow Nebular tags—factory panel waveform/calibration data and MAC info are stored in upper flash sectors.
 
@@ -18,7 +18,7 @@ Unidirectional browser-based UART-SWire flashers (such as `ATC_BLE_OEPL_Image_Up
 
 ### Recovery Procedure (MicroPython on Raspberry Pi Pico)
 
-This script uses an RP2040 running standard MicroPython (no resistors required) to deterministically reset the MCU, halt the CPU before deep sleep/clock switch, clear SR1 & SR2 flash locks, and erase only the first 4 KB sectors at `0x000000` and `0x040000` (invalidating both boot slots while preserving upper flash factory data).
+This script uses an RP2040 running standard MicroPython (no resistors required) to deterministically reset the MCU, halt the CPU before deep sleep/clock switch, clear SR1 & SR2 flash locks, and erase only the first 4 KB sectors at `0x000000`, `0x020000`, and `0x040000` (invalidating all three boot slots while preserving upper flash factory data).
 
 #### Wiring
 
@@ -30,6 +30,8 @@ This script uses an RP2040 running standard MicroPython (no resistors required) 
 | `GP3` (Pin 5) | Reset | `NRST` |
 | `3V3(OUT)` (Pin 36) | Power (3.3V) | `VCC` |
 | `GND` (e.g. Pin 38) | Ground | `GND` |
+
+> **Note:** Disconnect `SWS` (`PA7`) after flashing (or insert a 470–1000 Ω resistor on `TX -> SWS` during testing), because `PA7` also drives the active-low blue LED during NFC taps—leaving an idle-high UART `TX` connected directly can short `TX` to `GND` when the blue LED turns on.
 
 #### Script (`unlock_wipe.py`)
 
@@ -92,8 +94,8 @@ def unlock_and_wipe(baud):
         spi_cmd(uart, cmd)
         time.sleep_ms(30)
 
-    # 4 KB Sector Erase (0x20) at primary (0x000000) and OTA/backup (0x040000) slots
-    for addr in (0x000000, 0x040000):
+    # 4 KB Sector Erase (0x20) at all three boot slots (0x000000, 0x020000, 0x040000)
+    for addr in (0x000000, 0x020000, 0x040000):
         spi_cmd(uart, b'\x06')     # WREN
         spi_cmd(uart, bytes([0x20, (addr >> 16) & 0xff, (addr >> 8) & 0xff, addr & 0xff]))
         time.sleep_ms(400)
@@ -102,8 +104,6 @@ unlock_and_wipe(921600)
 unlock_and_wipe(460800)
 print("Unlock & wipe done!")
 ```
-
----
 
 ### Next Steps
 
