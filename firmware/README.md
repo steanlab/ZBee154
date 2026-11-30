@@ -37,3 +37,29 @@ make install
 set -o pipefail
 make POJECT_DEF="-DBOARD=BOARD_ZBEE154" PROJECT_NAME=ZBee154 2>&1 | tee ../build.log
 bash ../firmware/check_ram.sh ../build.log
+```
+
+The result is `bin/ZBee154.bin` (flash image) and `bin/<manu>-<image_type>-<ver>-ZBee154.zigbee` (OTA image, `IMAGE_TYPE` `0x8154`, `ZBEE154_FW_BUILD` defaulting to `0x44` so OTA upgrades advance cleanly over earlier builds). Check the exact `Total Used SRAM` line in `build.log` from your build (safely below the 32 KB deep-sleep retention limit). **Verified on live hardware with Zigbee2MQTT 2.x and Home Assistant; live ZHA verification is pending.**
+
+## Flash
+
+The wiring is the same as badge154 (same tag, same chip, same author): wired, with a USB-UART adapter, **SWS** to **TXD**, **NRST** to **DTR**, **GND**, and **3.3 V** only if the battery is out.
+
+What differs from badge154 is the flashing *tool*. The Telink TLSR825x family has a ROM-level wired UART bootloader on the SWS pin that is independent of which SDK (BLE vs. Zigbee) was last flashed -- it is a chip feature, not an SDK one. Two candidate tools were found, both by atc1441, both WebSerial pages (Chrome/Edge, no install):
+
+1. **[`ATC_BLE_OEPL_Image_Upload.html`](https://atc1441.github.io/ATC_BLE_OEPL_Image_Upload.html)** -- the exact page badge154 already verified works on this exact tag over this exact wiring, for writing a `.bin` to flash.
+2. **[`ATC_TLSR_Paper_UART_Flasher.html`](https://atc1441.github.io/ATC_TLSR_Paper_UART_Flasher.html)** -- a separate page from a different atc1441 project for the same TLSR8359 chip. Its own instructions mention "On first connection it is needed to unlock the flash of the TLSR8359", a detail not seen mentioned for tool 1.
+
+**Recommendation: try tool 1 first**, since it is the one already proven on this hardware by a sibling project, using the same wiring documented above. If it refuses the file or behaves oddly, try tool 2, or fall back to [pvvx/TLSRPGM](https://github.com/pvvx/TLSRPGM) (a Python CLI talking SWire through a UART2SWire bridge board).
+
+**Back up the stock flash first**, whichever tool is used. Flashing replaces the original firmware. Once ZBee154 is flashed by wire, future updates can be delivered over Zigbee OTA using the `.zigbee` file.
+
+### Flashing back or unbricking
+Standard browser-based flashers only transmit data (`TX -> SWS`) without readback verification and may silently report success if the tag is asleep or Flash write-protection (SR2) is locked. If a web-flasher fails to overwrite the firmware, follow the **[Raspberry Pi Pico Recovery Guide](../docs/RECOVERY.md)** to deterministically unlock and unbrick the tag.
+
+## Build-system notes
+
+- The real way to select the board is `make POJECT_DEF="-DBOARD=BOARD_ZBEE154" PROJECT_NAME=<name>` (note `POJECT_DEF`, an upstream typo that is nonetheless the actual mechanism: `make_z/src.mk` sets `TEL_CHIP := $(POJECT_DEF) ...`). A bare `make BOARD=...` does **not** forward a `-DBOARD=` define to the compiler.
+- In `ZigbeeTLc`, `zcl_config.h` defines `ZCL_ON_OFF` as an empty macro when `ZCL_ON_OFF_SUPPORT` (`USE_REMOTE_ONOFF`) is enabled, so code must guard with `#ifdef ZCL_ON_OFF` rather than `#if ZCL_ON_OFF`, and `board_zbee154.h` must not define `ZCL_ON_OFF` directly.
+- Every board-specific driver file (`epd_zbee154.c`, `nfc_zbee154.c`, `led_zbee154.c`, `panel_font.c`, `panel_icons.c`, `qrcodegen.c`) is compiled unconditionally for every board via the static `OBJS` list in `make_z/src.mk`, and board-specific drivers self-guard their body with `#if (BOARD == BOARD_ZBEE154) ... #endif`.
+- The three "Undefined symbol" warnings (`ss_apsmeSwitchKeyReq`, `ss_apsmeTransportKeyReq`, `tl_zbNwkBeaconPayloadUpdate`) printed by `TlsrMemInfo.py` after the build are pre-existing and appear for other, unrelated boards too (confirmed against `BOARD_CGG1`). They do not indicate a link failure, since `--gc-sections` eliminates the unreferenced code before that informational tool's address lookups run.
