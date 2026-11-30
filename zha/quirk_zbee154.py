@@ -8,16 +8,12 @@ from zigpy.zcl.foundation import ZCLAttributeDef
 
 
 class ZBee154PanelAccent(t.enum8):
-    """Accent / text colour."""
-
     Normal = 0x00
     Yellow = 0x01
     Red = 0x02
 
 
 class ZBee154PanelLed(t.enum8):
-    """Short LED pulse-blink notification colour (auto-stops after 5 seconds)."""
-
     Off = 0x00
     Red = 0x01
     Green = 0x02
@@ -26,13 +22,19 @@ class ZBee154PanelLed(t.enum8):
 
 
 class ZBee154PanelLayout(t.enum8):
-    """Display layout mode."""
-
     Classic = 0x00
     Sensor = 0x01
     Alert = 0x02
     QR = 0x03
     Chart = 0x04
+
+
+class ZBee154PanelStatus(t.enum8):
+    OK = 0x00
+    Refreshing = 0x01
+    LowBatterySkip = 0x02
+    BusyTimeout = 0x03
+    QRError = 0x04
 
 
 class ZBee154PanelCluster(CustomCluster):
@@ -80,6 +82,9 @@ class ZBee154PanelCluster(CustomCluster):
         refresh_seq = ZCLAttributeDef(
             id=0x000B, type=t.uint16_t, access="r", is_manufacturer_specific=False
         )
+        panel_status = ZCLAttributeDef(
+            id=0x000C, type=ZBee154PanelStatus, access="r", is_manufacturer_specific=False
+        )
 
 
 (
@@ -125,6 +130,13 @@ class ZBee154PanelCluster(CustomCluster):
         endpoint_id=1,
         translation_key="invert",
         fallback_name="Invert",
+    )
+    .sensor(
+        "panel_status",
+        cluster_id=ZBee154PanelCluster.cluster_id,
+        endpoint_id=1,
+        translation_key="panel_status",
+        fallback_name="Panel status",
     )
     .sensor(
         "panel_timeouts",
