@@ -1,0 +1,29 @@
+blueprint:
+  name: ZBee154 — NFC Tap Action
+  description: >
+    Run Home Assistant actions when tapping your ZBee154 tag with an NFC phone
+    (publishes action: toggle). Note: in Zigbee2MQTT 2.x this requires
+    homeassistant.legacy_action_sensor enabled, or you can use MQTT Device Triggers directly.
+  domain: automation
+  input:
+    action_sensor:
+      name: Tag Action Sensor
+      description: Select the ZBee154 action sensor entity (e.g. sensor.zbee154_1_action).
+      selector:
+        entity:
+          domain: sensor
+    tap_actions:
+      name: Actions on NFC Tap
+      default: []
+      selector:
+        action:
+
+mode: single
+max_exceeded: silent
+
+triggers:
+  - trigger: state
+    entity_id: !input action_sensor
+    to: "toggle"
+
+actions: !input tap_actions

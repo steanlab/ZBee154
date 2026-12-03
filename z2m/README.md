@@ -27,12 +27,7 @@ Exposed fields and actions:
      enable_external_js: true
    ```
 3. Restart zigbee2mqtt.
-4. Pair the tag (or wake it with an NFC tap and click **Reconfigure**). Publish to `zigbee2mqtt/<friendly_name>/set`:
-   ```json
-   {"layout": "sensor", "icon": "thermometer", "line1": "23.4°C", "line2": "Living Room", "line3": "Humidity: 48%", "line4": "Updated now", "accent": "normal", "invert": false}
-   ```
-   ```json
-   {"layout": "qr", "line1": "WIFI:T:WPA;S:GuestNet;P:Secret123;;", "line2": "Guest Wi-Fi", "accent": "normal"}
+4. Pair the tag (or wake it with an NFC tap and click **Reconfigure**). Publish to `zigbee2mqtt/<friendly_name   {"layout": "sensor", "icon": "thermometer", "line1": "23,4°C", "line2": "Salon", "line3": "Wilgotność: 48%", "line4": "Zaktualizowano teraz", "accent":   {"layout": "qr", "line1": "WIFI:T:WPA;S:GuestNet;P:Secret123;;", "line2": "Guest Wi-Fi", "accent": "normal"}
    ```
    Tapping the tag with a phone publishes `action: "toggle"`.
 
@@ -42,3 +37,4 @@ Exposed fields and actions:
 - Check the zigbee2mqtt log at startup for any converter import or schema errors.
 - Because the tag sleeps deeply, commands sent from the UI or HA wait in queue (`sendWhen: 'active'`) until the next periodic `CheckIn` or an immediate NFC tap.
 - If `action: "toggle"` does not appear on NFC tap, tap the tag to wake it and run **Reconfigure** in zigbee2mqtt so `genOnOff` and `genPollCtrl` bindings are applied.
+```

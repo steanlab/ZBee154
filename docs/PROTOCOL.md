@@ -27,13 +27,13 @@ Display layouts, icons, QR/chart rendering, LED alerts, and diagnostics live in 
 | `0x0009` | Icon | `UINT16` (`0x21`) | R / W | `0` none, `1`–`24` built-in 16×16 pixel-art icons (rendered 2× as 32×32) |
 | `0x000A` | Layout | `UINT8` (`0x20`) | R / W | `0` classic, `1` sensor, `2` alert, `3` qr, `4` chart |
 | `0x000B` | Refresh seq | `UINT16` (`0x21`) | R, Reportable | Increments on every completed e-paper refresh (confirms physical display update) |
-| `0x000C` | Panel status | `UINT8` (`0x20`) | R, Reportable | `0` ok, `1` refreshing, `2` low_battery_skip, `3` busy_timeout, `4` qr_error |
 | `0xFFFD` | Cluster Revision | `UINT16` (`0x21`) | R | Standard ZCL global attribute |
+| `0x000C` | Panel status | `UINT8` (`0x20`) | R, Reportable | `0` ok, `1` refreshing, `2` low_battery_skip, `3` busy_timeout, `4` qr_error |
 
 ### Layouts (`0x000A`)
 
 - **`0` (`classic`)**: 4 lines (`line1`–`line4`, up to 36 chars/line with automatic word-wrap).
-- **`1` (`sensor`)**: top `32×32` `icon` + `line2` title, divider, large `line1` value (34 px bold digits when supported, 14 px bold fallback otherwise), `line3` & `line4` subtitles.
+- **`1` (`sensor`)**: top `32×32` `icon` + `line2` title, divider, large `line1` value (34 px bold digits), `line3` & `line4` subtitles.
 - **`2` (`alert`)**: top coloured banner (`accent`) with `icon` + `line1` header, body text in `line2`–`line4`.
 - **`3` (`qr`)**: auto-generated QR code (Versions 1–5 EC-L, up to 106 UTF-8/ASCII bytes from `line1`) inside a white quiet zone + `line2` caption below.
 - **`4` (`chart`)**: `line1` title, `line2` large current value, bar/sparkline plot from `line4` (up to 44 points), `line3` footer.
@@ -44,7 +44,7 @@ Display layouts, icons, QR/chart rendering, LED alerts, and diagnostics live in 
 
 ### Character Set (UTF-8)
 
-All text layouts decode UTF-8 (`1–3` bytes per glyph) using proportional **DejaVu Sans** bitmap fonts (`13 px` regular, `14 px` bold, `34 px` bold digits for `" 0123456789.,:-+/%°CFVWAkhm±"`; mixed case preserved):
+All text layouts decode UTF-8 (`1–3` bytes per glyph) using proportional **DejaVu Sans** bitmap fonts (`13 px` regular, `14 px` bold, `34 px` bold digits; mixed case preserved):
 - ASCII `0x20–0x7E`
 - Russian, Ukrainian, Belarusian Cyrillic (`А–Я`, `а–я`, `Ёё`, `Ґґ`, `Єє`, `Іі`, `Її`, `Ўў`, `’`)
 - Polish (`Ąą Ćć Ęę Łł Ńń Óó Śś Źź Żż`), Lithuanian (`Čč Ėė Įį Šš Ųų Ūū Žž`), and German/French basics (`Ää Öö Üü ß Éé Èè Àà Çç`)
@@ -53,7 +53,7 @@ All text layouts decode UTF-8 (`1–3` bytes per glyph) using proportional **Dej
 ### Write behaviour, power safety & NV persistence
 
 - Writing `0x0000`–`0x0004` or `0x0008`–`0x000A` triggers a **1-second debounce** (`panel_redraw_at`) before refreshing, coalescing multi-packet writes into one e-paper refresh.
-- Before driving the panel charge pump, firmware checks `measured_battery.mv` (`PB3` VBAT ADC) and skips refresh if `< 2550 mV` (`ZBEE154_MIN_EPD_MV`, reporting `panel_status = 2` / `low_battery_skip`) to prevent brownout bootloops.
-- Panel state (`line1`–`line4` up to 108 UTF-8 bytes/line, `accent`, `invert`, `layout`, `icon`) is saved to NV flash (`NV_MAGIC = 0x5A35`) and restored on cold boot without forcing a redundant e-paper redraw.
+- Before driving the panel charge pump, firmware checks `measured_battery.mv` (`PB3` VBAT ADC) and skips refresh if `< 2450 mV` to prevent brownout bootloops.
+- Panel state (`line1`–`line4` up to 72 UTF-8 bytes/line, `accent`, `invert`, `layout`, `icon`) is saved to NV flash (`NV_MAGIC = 0x5A34`) and restored on cold boot without forcing a redundant e-paper redraw.
 - `PA7` (`LED_BLUE` / `SWS`) stays in `AS_SWIRE` mode with 1 MΩ pull-up during boot recovery (`500 ms`) and idle/sleep, switching to `AS_GPIO` only while blinking blue.
 - Identical screen payloads are deduplicated via an FNV-1a content hash so redundant Home Assistant updates skip both NV flash writes and EPD refreshes.

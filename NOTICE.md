@@ -4,14 +4,16 @@ ZBee154 is not affiliated with, or endorsed by, Hanshow, Telink, Zigbee Alliance
 
 ## What is in this repository
 
-Everything here was written for this project and is under the MIT licence (file `LICENSE`), with one exception: the overlay edits that `firmware/apply.py` applies to five shared SDK files (`src/version_cfg.h`, `src/app_cfg.h`, `src/app_EpCfg.c`, `src/zcl_appCb.c`, `src/app_main.c`, `make_z/src.mk`) are small patches to files that belong to the upstream project below. They are not copied into this repository, only the patch is. The rest:
+Everything here was written for this project and is under the MIT licence (file `LICENSE`), with one exception: the overlay edits that `firmware/apply.py` applies to seven shared SDK files (`src/version_cfg.h`, `src/app_cfg.h`, `src/app_EpCfg.c`, `src/zcl_appCb.c`, `src/app_main.c`, `src/main.c`, `make_z/src.mk`) are small patches to files that belong to the upstream project below. They are not copied into this repository, only the patch is. The rest:
 
-- `docs/`: hardware and protocol documentation,
-- `firmware/src/`: the panel driver, the NFC tap detector, the LED colour-cycle, the bitmap font, and the custom `0xFC00` ZCL cluster for the panel,
-- `firmware/apply.py` and `firmware/check_ram.sh`,
-- `firmware/prebuilt/`: a copy of the released binary and its checksum.
+- `docs/`: hardware, protocol, and recovery documentation,
+- `firmware/src/`: the panel driver, the NFC tap detector, the LED driver, the generated bitmap fonts (`panel_font.c`, `.h`), built-in 16×16 icons (`panel_icons.c`, `.h`), the compact QR encoder (`qrcodegen.c`, `.h`), and the custom `0xFC00` ZCL cluster for the panel,
+- `firmware/gen_font.py`, `firmware/apply.py`, and `firmware/check_ram.sh`,
+- `firmware/prebuilt/`: a copy of the released binaries and their checksums,
+- `ha/`: Home Assistant Blueprints (`zbee154_sensor.yaml`, `zbee154_alert.yaml`, `zbee154_nfc_actions.yaml`),
+- `z2m/` and `zha/`: Zigbee2MQTT external converter and ZHA custom quirk.
 
-The 5x7 bitmap font (`firmware/src/panel_font.c`) was hand-designed for this project, rendered and visually checked, not traced or copied from any existing font.
+Display bitmap fonts (`firmware/src/panel_font.c`, `.h`) are generated at build time by `firmware/gen_font.py` from **DejaVu Sans** (`fonts-dejavu-core`, Bitstream Vera / DejaVu licence). Built-in 16×16 UI icons (`firmware/src/panel_icons.c`) and the compact QR encoder (`firmware/src/qrcodegen.c`) were written for this project under the MIT licence.
 
 ## What is not in this repository
 

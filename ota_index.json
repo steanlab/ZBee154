@@ -1,12 +1,12 @@
 [
   {
-    "fileName": "ZBee154-v0.3.1.zigbee",
-    "fileVersion": 22228993,
+    "fileName": "ZBee154-v0.3.2.zigbee",
+    "fileVersion": 22294529,
     "fileSize": 163090,
-    "url": "https://github.com/steanlab/ZBee154/releases/download/v0.3.1/ZBee154-v0.3.1.zigbee",
+    "url": "https://github.com/steanlab/ZBee154/releases/download/v0.3.2/ZBee154-v0.3.2.zigbee",
     "imageType": 33108,
     "manufacturerCode": 4417,
-    "sha512": "d427ff5fd61b5fe90452663e04faf963c1b461f723bc39fbbb321c52fbae0b0ef49a7e754e665af87cc8117455535e61576e68cc131920d91e3e9555141adffe",
+    "sha512": "f01b0b47bbd8fd3450077472a59f1d1578324f28e1de01f8bb5bc74456deec945498e5b9434229b26b6fd8f1cf7c6fe812317e8909e4305b3fd7d8b253624cf2",
     "otaHeaderString": "ZigbeeTLc OTA",
     "modelId": "ZBee154",
     "manufacturerName": [
