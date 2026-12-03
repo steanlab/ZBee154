@@ -10,7 +10,6 @@ const LINE_KEYS = ['line1', 'line2', 'line3', 'line4'];
 const MAX_LINE_LEN = 36;
 const MAX_QR_LEN = 106;
 const MAX_ZCL_BYTES = 64;
-const ACTIVE_OPTS = {sendWhen: 'active'};
 
 const accentByName = {normal: 0, yellow: 1, red: 2};
 const accentByValue = {0: 'normal', 1: 'yellow', 2: 'red'};
@@ -81,8 +80,12 @@ const encodeChartPoints = (rawVal) => {
 };
 
 const estimateAttrBytes = (attrName, val) => {
-    if (attrName === 'accent' || attrName === 'notifyLed' || attrName === 'invert' || attrName === 'layout') return 4;
-    if (attrName === 'icon') return 5;
+    if (attrName === 'accent' || attrName === 'notifyLed' || attrName === 'invert' || attrName === 'layout' || attrName === 'panelStatus') {
+        return 4;
+    }
+    if (attrName === 'icon' || attrName === 'panelTempRaw' || attrName === 'refreshSeq') {
+        return 5;
+    }
     return 4 + Buffer.byteLength(String(val), 'utf8');
 };
 
@@ -90,7 +93,7 @@ const fzLocal = {
     zbee154_panel: {
         cluster: PANEL_CLUSTER,
         type: ['attributeReport', 'readResponse'],
-        convert: (model, msg) => {
+        convert: (_model, msg) => {
             const result = {};
             for (let i = 0; i < LINE_KEYS.length; i++) {
                 const key = LINE_KEYS[i];
@@ -205,32 +208,48 @@ const tzLocal = {
             if (Object.keys(currentChunk).length > 0) chunks.push(currentChunk);
 
             for (const chunk of chunks) {
-                await entity.write(PANEL_CLUSTER, chunk, ACTIVE_OPTS);
+                await entity.write(PANEL_CLUSTER, chunk);
             }
             return Object.keys(state).length ? {state} : undefined;
         },
         convertGet: async (entity, key) => {
-            const map = {notify_led: 'notifyLed'};
-            await entity.read(PANEL_CLUSTER, [map[key] ?? key], ACTIVE_OPTS);
+            const attrMap = {
+                notify_led: 'notifyLed',
+                line1: 'line1',
+                line2: 'line2',
+                line3: 'line3',
+                line4: 'line4',
+                accent: 'accent',
+                invert: 'invert',
+                icon: 'icon',
+                layout: 'layout',
+            };
+            const attr = attrMap[key];
+            if (attr) {
+                await entity.read(PANEL_CLUSTER, [attr]);
+            }
         },
     },
     zbee154_panel_diag: {
         key: ['panel_timeouts', 'panel_temp_raw', 'panel_temp', 'refresh_seq', 'panel_status'],
         convertGet: async (entity, key) => {
-            const map = {
+            const attrMap = {
                 panel_timeouts: 'panelTimeouts',
                 panel_temp_raw: 'panelTempRaw',
                 panel_temp: 'panelTempRaw',
                 refresh_seq: 'refreshSeq',
                 panel_status: 'panelStatus',
             };
-            await entity.read(PANEL_CLUSTER, [map[key]], ACTIVE_OPTS);
+            const attr = attrMap[key];
+            if (attr) {
+                await entity.read(PANEL_CLUSTER, [attr]);
+            }
         },
     },
 };
 
 const definition = {
-    zigbeeModel: ['ZBee154'],
+    fingerprint: [{modelID: 'ZBee154', manufacturerName: 'steanlab'}],
     model: 'ZBee154',
     vendor: 'steanlab',
     description: 'Zigbee e-paper tag (Hanshow Nebular 154) with multi-language UTF-8, icons, QR/chart layouts, and NFC tap toggle.',
