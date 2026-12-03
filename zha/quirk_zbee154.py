@@ -1,10 +1,11 @@
 """ZHA quirk for ZBee154 (Hanshow Nebular 154 Zigbee e-paper tag, steanlab)."""
 
 import zigpy.types as t
-from zigpy.quirks import CustomCluster
-from zigpy.quirks.v2 import QuirkBuilder
 from zigpy.zcl import foundation
-from zigpy.zcl.foundation import ZCLAttributeDef
+from zigpy.zcl.foundation import BaseAttributeDefs, ZCLAttributeDef
+
+from zhaquirks.builder import QuirkBuilder
+from zhaquirks.clusters import CustomCluster
 
 
 class ZBee154PanelAccent(t.enum8):
@@ -45,7 +46,7 @@ class ZBee154PanelCluster(CustomCluster):
     ep_attribute = "zbee154_panel"
     manufacturer_id_override = foundation.ZCLHeader.NO_MANUFACTURER_ID
 
-    class AttributeDefs(CustomCluster.AttributeDefs):
+    class AttributeDefs(BaseAttributeDefs):
         line1 = ZCLAttributeDef(
             id=0x0000, type=t.CharacterString, access="rw", is_manufacturer_specific=False
         )
