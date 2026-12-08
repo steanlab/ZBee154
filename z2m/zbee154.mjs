@@ -1,11 +1,11 @@
-// zigbee2mqtt external converter for ZBee154 (Hanshow Nebular 154, v0.3.0+)
+// zigbee2mqtt external converter for ZBee154 (Hanshow Nebular 154 & Stellar Pro-154R-N, v0.3.0+)
 
 import {Zcl} from 'zigbee-herdsman';
 import {presets as e, access as ea} from 'zigbee-herdsman-converters/lib/exposes';
 import {battery, identify, deviceAddCustomCluster, commandsOnOff} from 'zigbee-herdsman-converters/lib/modernExtend';
 
 const PANEL_CLUSTER = 'manuSpecificZBee154Panel';
-const PANEL_KEYS = ['layout', 'icon', 'line1', 'line2', 'line3', 'line4', 'accent', 'notify_led', 'invert'];
+const PANEL_KEYS = ['layout', 'icon', 'line1', 'line2', 'line3', 'line4', 'accent', 'notify_led', 'invert', 'rotation'];
 const LINE_KEYS = ['line1', 'line2', 'line3', 'line4'];
 const MAX_LINE_LEN = 36;
 const MAX_QR_LEN = 106;
@@ -19,6 +19,9 @@ const ledByValue = {0: 'off', 1: 'red', 2: 'green', 3: 'blue', 4: 'yellow'};
 
 const layoutByName = {classic: 0, sensor: 1, alert: 2, qr: 3, chart: 4};
 const layoutByValue = {0: 'classic', 1: 'sensor', 2: 'alert', 3: 'qr', 4: 'chart'};
+
+const rotationByName = {'0': 0, '90': 1, '180': 2, '270': 3};
+const rotationByValue = {0: '0', 1: '90', 2: '180', 3: '270'};
 
 const statusByValue = {0: 'ok', 1: 'refreshing', 2: 'low_battery_skip', 3: 'busy_timeout', 4: 'qr_error'};
 
@@ -80,7 +83,14 @@ const encodeChartPoints = (rawVal) => {
 };
 
 const estimateAttrBytes = (attrName, val) => {
-    if (attrName === 'accent' || attrName === 'notifyLed' || attrName === 'invert' || attrName === 'layout' || attrName === 'panelStatus') {
+    if (
+        attrName === 'accent' ||
+        attrName === 'notifyLed' ||
+        attrName === 'invert' ||
+        attrName === 'layout' ||
+        attrName === 'panelStatus' ||
+        attrName === 'rotation'
+    ) {
         return 4;
     }
     if (attrName === 'icon' || attrName === 'panelTempRaw' || attrName === 'refreshSeq') {
@@ -131,6 +141,9 @@ const fzLocal = {
             const rawStatus = msg.data.panelStatus !== undefined ? msg.data.panelStatus : msg.data[12];
             if (rawStatus !== undefined) result.panel_status = statusByValue[rawStatus] ?? 'ok';
 
+            const rawRotation = msg.data.rotation !== undefined ? msg.data.rotation : msg.data[13];
+            if (rawRotation !== undefined) result.rotation = rotationByValue[rawRotation] ?? '0';
+
             return Object.keys(result).length ? result : undefined;
         },
     },
@@ -172,6 +185,11 @@ const tzLocal = {
                     const num = Object.prototype.hasOwnProperty.call(layoutByName, rawVal) ? layoutByName[rawVal] : 0;
                     payload.layout = num;
                     state.layout = layoutByValue[num];
+                } else if (k === 'rotation') {
+                    const cleanRot = String(rawVal ?? '0').replace(/°/g, '').trim();
+                    const num = Object.prototype.hasOwnProperty.call(rotationByName, cleanRot) ? rotationByName[cleanRot] : 0;
+                    payload.rotation = num;
+                    state.rotation = rotationByValue[num];
                 } else if (k === 'icon') {
                     const num = resolveIconId(rawVal);
                     payload.icon = num;
@@ -223,6 +241,7 @@ const tzLocal = {
                 invert: 'invert',
                 icon: 'icon',
                 layout: 'layout',
+                rotation: 'rotation',
             };
             const attr = attrMap[key];
             if (attr) {
@@ -252,7 +271,7 @@ const definition = {
     fingerprint: [{modelID: 'ZBee154', manufacturerName: 'steanlab'}],
     model: 'ZBee154',
     vendor: 'steanlab',
-    description: 'Zigbee e-paper tag (Hanshow Nebular 154) with multi-language UTF-8, icons, QR/chart layouts, and NFC tap toggle.',
+    description: 'Zigbee e-paper tag (Hanshow Nebular 154 & Stellar Pro-154R-N) with multi-language UTF-8, icons, QR/chart layouts, and NFC tap toggle.',
     ota: true,
     extend: [
         battery({percentage: true, voltage: true, voltageReporting: false}),
@@ -275,6 +294,7 @@ const definition = {
                 layout:        {name: 'layout',        ID: 0x000a, type: Zcl.DataType.UINT8,    write: true, max: 0xff},
                 refreshSeq:    {name: 'refreshSeq',    ID: 0x000b, type: Zcl.DataType.UINT16},
                 panelStatus:   {name: 'panelStatus',   ID: 0x000c, type: Zcl.DataType.UINT8},
+                rotation:      {name: 'rotation',      ID: 0x000d, type: Zcl.DataType.UINT8,    write: true, max: 0xff},
             },
             commands: {},
             commandsResponse: {},
@@ -301,6 +321,7 @@ const definition = {
         e.text('line4', ea.ALL).withDescription('classic: Line 4 | sensor: Footer | alert: Body 3 | chart: Numeric array (auto-scaled)'),
         e.enum('accent', ea.ALL, ['normal', 'yellow', 'red']).withDescription('Accent / text colour'),
         e.binary('invert', ea.ALL, true, false).withDescription('Dark theme'),
+        e.enum('rotation', ea.ALL, Object.keys(rotationByName)).withDescription('Display rotation (degrees)'),
         e.enum('notify_led', ea.SET, ['off', 'red', 'green', 'blue', 'yellow']).withDescription('One-shot pulse-blink LED alert (5 s)'),
         e.enum('panel_status', ea.STATE_GET, Object.values(statusByValue)).withDescription('Last panel operation status'),
         e.numeric('panel_timeouts', ea.STATE_GET).withValueMin(0).withValueMax(255).withDescription('Panel BUSY timeouts'),
