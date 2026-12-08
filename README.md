@@ -1,15 +1,18 @@
 # ZBee154
 
-Zigbee 3.0 End Device firmware for the **Hanshow Nebular 154** e-paper tag (1.54", 200×200, black/white/yellow/red, Telink TLSR8359) — a Zigbee port of [badge154](https://github.com/steanlab/badge154).
+Zigbee 3.0 End Device firmware for **Hanshow** 1.54" (200×200, Telink TLSR8359) e-paper tags — a Zigbee port of [badge154](https://github.com/steanlab/badge154):
 
-> **Verified on live hardware** with Zigbee2MQTT 2.x and Home Assistant (5 layouts, proportional UTF-8 text, on-device QR, OTA upgrades, NFC tap toggle, LED alerts, battery & panel temperature reporting). ZHA quirk live testing is pending.
+- **BWRY (black/white/yellow/red, `IMAGE_TYPE = 0x8154`)**: **Nebular-154R-N**, **Nebular-Plus-154Q-N**, **Nebular-Pro-154Q-N**
+- **BWR (black/white/red, `IMAGE_TYPE = 0x8155`)**: **Stellar Pro-154R-N-E4HW** *(live testing pending)*
+
+> **Verified on live hardware** (Nebular 154 BWRY) with Zigbee2MQTT 2.x and Home Assistant (5 layouts, proportional UTF-8 text, on-device QR, OTA upgrades, NFC tap toggle, LED alerts, battery & panel temperature reporting). ZHA quirk and Stellar Pro-154R-N live testing are pending.
 >
 > Use at your own risk, no warranty. Unofficial: not affiliated with Hanshow, Telink, the Zigbee Alliance / Connectivity Standards Alliance, Home Assistant or Koenkk/zigbee2mqtt.
 
 ## What it does
 
-- **Standard Zigbee 3.0 End Device**: Power Configuration (battery voltage & percentage), Identify (green LED blink), Poll Control (`sendWhen: 'active'` queue support), OTA Upgrade (`.zigbee`, dedicated `IMAGE_TYPE = 0x8154`), and outgoing `On/Off` `Toggle` (`0x0006`) on NFC tap (with crisp 120 ms double blue flash).
-- **200×200 four-colour BWRY e-paper (`0xFC00`)** with 5 built-in layouts (`classic`, `sensor`, `alert`, `qr`, `chart`), dark mode (`invert`), `normal`/`yellow`/`red` accents, and FNV-1a content-hash deduplication (skips redundant refreshes and Flash writes when content hasn't changed).
+- **Standard Zigbee 3.0 End Device**: Power Configuration (battery voltage & percentage), Identify (green LED blink), Poll Control (`sendWhen: 'active'` queue support), OTA Upgrade (`.zigbee`, `IMAGE_TYPE = 0x8154` for Nebular BWRY / `0x8155` for Stellar Pro BWR), and outgoing `On/Off` `Toggle` (`0x0006`) on NFC tap (with crisp 120 ms double blue flash).
+- **200×200 e-paper (`0xFC00`)** with 5 built-in layouts (`classic`, `sensor`, `alert`, `qr`, `chart`), dark mode (`invert`), `normal`/`yellow`/`red` accents (on BWR tags, `yellow` automatically maps to `red`), and FNV-1a content-hash deduplication (skips redundant refreshes and Flash writes when content hasn't changed).
 - **Proportional UTF-8 `DejaVu Sans` fonts (13/14/34 px)** with automatic word-wrap (up to 36 chars/line): English, Russian, Ukrainian (`Ґ Є І Ї`), Belarusian (`Ў`), Polish (`Ą Ć Ę Ł Ń Ó Ś Ź Ż`), Lithuanian (`Č Ė Į Š Ų Ū Ž`), German/French basics (`Ä Ö Ü ß É È À Ç`), plus UI symbols (`° № ± × € £ ₴ ₽ ↑ ↓ ← → ✓ ✕ • « » – — …`).
 - **24 built-in pixel-art icons** (`thermometer`, `humidity`, `door_open`, `door_closed`, `window_open`, `lock`, `unlock`, `sun`, `cloud`, `rain`, `snow`, `trash`, `washer`, `water_drop`, `flame`, `wifi`, `battery_low`, `alert`, `check`, `cross`, `bell`, `lightbulb`, `plug`, `home`) and **on-device QR code generator** (Versions 1–5 EC-L, up to 106 bytes — no bitmap transfers needed).
 - **NV flash persistence & power safety**: saves display state (up to 108 bytes/line) after a successful refresh across battery swaps, enforces `< 2550 mV` brownout protection before EPD refreshes, and reports `panel_status` (`ok`, `refreshing`, `low_battery_skip`, `busy_timeout`, `qr_error`), `panel_timeouts`, `panel_temp`, and `refresh_seq`.
@@ -17,7 +20,7 @@ Zigbee 3.0 End Device firmware for the **Hanshow Nebular 154** e-paper tag (1.54
 
 ## Quick start
 
-1. **Back up the stock flash first**, then flash the latest `ZBee154-v*.bin` from [Releases](https://github.com/steanlab/ZBee154/releases) (or [`firmware/prebuilt/`](firmware/prebuilt/)) over a USB-UART adapter — see [`firmware/README.md`](firmware/README.md).
+1. **Back up the stock flash first**, then flash the `.bin` matching your tag model (`Nebular 154` vs `Stellar Pro-154R-N`) from [Releases](https://github.com/steanlab/ZBee154/releases) (or [`firmware/prebuilt/`](firmware/prebuilt/)) over a USB-UART adapter — see [`firmware/README.md`](firmware/README.md).
    - Never run full chip erase (`Erase All`) — factory panel calibration and MAC data are stored in upper flash sectors.
    - Disconnect `SWS` (`PA7`) after flashing (or insert a 470–1000 Ω resistor on `TX -> SWS`), because `PA7` also drives the active-low blue LED.
    - **Upgrading from `<= v0.2.9`:** `IMAGE_TYPE` changed from `0x0240` to `0x8154`, so updating from `<= v0.2.9` requires a one-time wired `.bin` flash; all future updates work over Zigbee OTA (`.zigbee`).
@@ -59,6 +62,7 @@ Sparkline chart (numeric arrays auto-scale cleanly):
 
 - **SoC temperature measurement cluster**: this SDK has no calibrated SoC temperature reading routine, so the standard Temperature Measurement cluster is omitted (panel controller temperature is exposed diagnostically as `panel_temp` / `panel_temp_raw`).
 - **Live ZHA verification**: `zha/quirk_zbee154.py` is updated for `0xFC00` attributes `0x0000`–`0x000C`, but live verification on ZHA is still pending.
+- **Stellar Pro-154R-N-E4HW live testing**: pinout and SSD1680 init sequence were extracted from a stock firmware dump; live hardware verification is pending.
 
 ## Repository
 
