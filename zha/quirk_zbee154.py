@@ -37,6 +37,11 @@ class ZBee154PanelStatus(t.enum8):
     BusyTimeout = 0x03
     QRError = 0x04
 
+class ZBee154PanelRotation(t.enum8):
+    Rotate0 = 0x00
+    Rotate90 = 0x01
+    Rotate180 = 0x02
+    Rotate270 = 0x03
 
 class ZBee154PanelCluster(CustomCluster):
     """Cluster 0xFC00: e-paper panel layouts, icons, text, accent, diagnostics, and LED notifications."""
@@ -86,7 +91,9 @@ class ZBee154PanelCluster(CustomCluster):
         panel_status = ZCLAttributeDef(
             id=0x000C, type=ZBee154PanelStatus, access="r", is_manufacturer_specific=False
         )
-
+        rotation = ZCLAttributeDef(
+            id=0x000D, type=ZBee154PanelRotation, access="rw", is_manufacturer_specific=False
+        )
 
 (
     QuirkBuilder("steanlab", "ZBee154")
@@ -131,6 +138,14 @@ class ZBee154PanelCluster(CustomCluster):
         endpoint_id=1,
         translation_key="invert",
         fallback_name="Invert",
+    )
+    .enum(
+        "rotation",
+        ZBee154PanelRotation,
+        cluster_id=ZBee154PanelCluster.cluster_id,
+        endpoint_id=1,
+        translation_key="rotation",
+        fallback_name="Rotation",
     )
     .sensor(
         "panel_status",
