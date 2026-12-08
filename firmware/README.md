@@ -1,6 +1,10 @@
 # Prebuilt Firmware & Flashing
 
-`prebuilt/` contains the latest compiled binary (`ZBee154-v*.bin`) for wired flashing, the Zigbee OTA image (`ZBee154-v*.zigbee`), and `SHA256SUMS.txt`.
+`prebuilt/` contains the latest compiled binaries (`.bin`) for wired flashing, Zigbee OTA images (`.zigbee`), and `SHA256SUMS.txt`.
+
+> **Choose the file matching your hardware:**
+> - **Nebular-154R-N / Nebular-Plus-154Q-N / Nebular-Pro-154Q-N** (BWRY, `IMAGE_TYPE = 0x8154`): `ZBee154-v*.bin` / `.zigbee`
+> - **Stellar Pro-154R-N-E4HW** (BWR, `IMAGE_TYPE = 0x8155`): `ZBee154_StellarPro-v*.bin` / `.zigbee`
 
 ## Wired Flashing (`.bin`)
 
@@ -22,7 +26,7 @@ Recommended flashing tools:
 
 ## Zigbee OTA Updates (`.zigbee`)
 
-Once ZBee154 (`>= v0.3.0`, `IMAGE_TYPE = 0x8154`) is flashed by wire, future firmware updates can be delivered over Zigbee OTA using `ZBee154-v*.zigbee` and [`../ota_index.json`](../ota_index.json):
+Once ZBee154 (`>= v0.3.0`, `IMAGE_TYPE = 0x8154` for Nebular BWRY or `0x8155` for Stellar Pro BWR) is flashed by wire, future firmware updates can be delivered over Zigbee OTA using the matching `.zigbee` image and [`../ota_index.json`](../ota_index.json):
 
 1. Trigger **Check for updates** / **Update** in Zigbee2MQTT.
 2. Tap the tag with an NFC phone so it enters its 30 s fast-poll window and starts pulling OTA blocks immediately.
