@@ -1,24 +1,41 @@
-# Recovering / Unbricking Hanshow Nebular 154 (RP2040 / Raspberry Pi Pico)
+# Recovering / Flashing Locked Hanshow TLSR8359 Tags (Nebular 154, Stellar Pro-154R-N, Polaris Pro-160SQ-NP)
 
-Guide and MicroPython recovery script to unlock, unbrick, or flash back to another firmware on the **Hanshow Nebular 154** (Telink `TLSR8359`).
-
----
-
-### Root Cause
-
-Unidirectional browser-based UART-SWire flashers (such as `ATC_BLE_OEPL_Image_Upload.html`) transmit `TX -> SWS` without `RX` readback or verification, so they report success even when the target rejects or misses every command. After flashing Zigbee firmware (`ZigbeeTLc`-based) onto the tag, returning to another firmware often fails due to a combination of:
-
-1. **Immediate Deep Sleep & SWS Power-Down:** `ZigbeeTLc` enters deep sleep with SRAM retention rapidly after boot, powering down both the CPU and the hardware SWire (`SWS` / `PA7`) controller. Without a clean, hardware-synchronized `NRST` pulse (and with the battery removed to prevent parasitic powering through `SWS`), the `0x0602 = 0x05` (CPU Stop) activation burst misses the awake window.
-2. **SPI Flash Write Protection (SR2 / `CMP`):** Internal SPI flash chips used on `TLSR8359` modules can have upper block-protect or Status Register 2 (`CMP`) bits set. Standard 1-byte `WRSR` (`0x01 0x00`) unlock commands do not clear SR2, causing subsequent writes (`0x02`) and erases (`0x20` / `0x60`) to be silently ignored.
-3. **Multi-Address Boot Fallback (`0x00000` -> `0x20000` -> `0x40000`):** The `TLSR8359` Boot ROM scans for the `KNLT` magic header (`+0x08`) sequentially at `0x00000`, `0x20000`, and `0x40000`. Because `ZigbeeTLc` stores an OTA/backup image at `0x40000`, erasing only `0x00000` causes the bootloader to fall back to `0x20000` or `0x40000`.
-
-> **Warning:** Avoid full chip erase (`0x60` / `Erase All`) on Hanshow Nebular tags—factory panel waveform/calibration data and MAC info are stored in upper flash sectors.
+Guide to unlock, recover, or reliably flash **Hanshow Nebular 154**, **Stellar Pro-154R-N-E4HW**, and **Polaris Pro-160SQ-NP** tags (Telink `TLSR8359`).
 
 ---
 
-### Recovery Procedure (MicroPython on Raspberry Pi Pico)
+### Root Cause: Why Browser Web-Flashers Silently Fail
 
-This script uses an RP2040 running standard MicroPython (no resistors required) to deterministically reset the MCU, halt the CPU before deep sleep/clock switch, clear SR1 & SR2 flash locks, and erase only the first 4 KB sectors at `0x000000`, `0x020000`, and `0x040000` (invalidating all three boot slots while preserving upper flash factory data).
+Unidirectional browser-based UART-SWire flashers (such as `ATC_BLE_OEPL_Image_Upload.html` and `ATC_TLSR_Paper_UART_Flasher.html`) transmit `TX -> SWS` **without `RX` readback or verification**. They report `"Done"` even when the target rejects or misses every command. This happens both on **fresh factory tags** (especially newer `Stellar Pro-154R-N` and `Polaris Pro-160SQ-NP` batches) and when returning from deep-sleeping Zigbee firmware, due to four combined issues:
+
+1. **SPI Flash Deep Power-Down on Immediate Halt:** Newer Hanshow tags use SPI flash chips (e.g. `0xEB6013`, `0xEB6014`) that can remain in Deep Power-Down when CPU Stop (`0x0602 = 0x05`) halts the MCU straight out of reset before the factory bootloader issues `0xAB` (Release from Deep Power-Down). Without sending `0xAB` + ~5 ms delay, all JEDEC/status/erase/write SPI commands return `0xFF` and are ignored.
+2. **16-bit SPI Flash Write Protection (`SR1 + SR2` / `CMP`):** Internal SPI flash chips on `TLSR8359` modules often ship with upper/lower block-protect (`BP` = `0x007C`) or Status Register 2 (`CMP` = `0x4000`, e.g. `0x2C` / `0x407C`) bits set. Standard 1-byte `WRSR` (`0x01 0x00`) unlock commands do not clear SR2, causing writes (`0x02`) and erases (`0x20`) to be silently ignored.
+3. **Immediate Deep Sleep & SWS Power-Down:** `ZigbeeTLc` enters deep sleep with SRAM retention rapidly after boot, powering down both the CPU and the hardware SWire (`SWS` / `PA7`) controller. Without a clean, hardware-synchronized `NRST` pulse (and with the battery removed to prevent parasitic powering through `SWS`), the `0x0602 = 0x05` burst misses the awake window.
+4. **Multi-Address Boot Fallback (`0x00000` -> `0x20000` -> `0x40000`):** The `TLSR8359` Boot ROM scans for the `KNLT` magic header (`+0x08`) sequentially at `0x00000`, `0x20000`, and `0x40000`. Because `ZigbeeTLc` stores an OTA image at `0x40000`, erasing only `0x00000` causes the bootloader to fall back to `0x20000` or `0x40000`.
+
+> **Warning:** Never run full chip erase (`0x60` / `Erase All`) on Hanshow tags — factory panel waveform/calibration data, screen config (`0x07E000`), and MAC info are stored in upper flash sectors (`0x040000..0x07FFFF`).
+
+---
+
+### Method 1 (Recommended): Bidirectional RP2040 Flashing with Verification (`flash_zbee.py`)
+
+Because TX-only tools give false-positive `"Done"` messages on locked or sleeping SPI flash (`0xEB6013`), **the verified method for both initial flashing and recovery is the RP2040 bidirectional SWire programmer** ([`hanshow-rp2040-programmer`](https://github.com/steanlab/ZBee420/blob/main/docs/FLASHING.md) v1.6 + [`flash_zbee.py`](https://github.com/steanlab/ZBee420/blob/main/tools/flash_zbee.py)), which reads back JEDEC ID, wakes flash with `0xAB`, clears 16-bit `SR1+SR2` (`0x407C`) with status verification, writes `0x00000..`, and verifies full SHA-256:
+
+1. Remove the coin-cell battery from the tag.
+2. Wire `VCC (3.3 V)`, `GND`, `SWS`, and `NRST` to the RP2040 programmer.
+3. Flash directly with full SHA-256 verification (upper factory sectors `0x040000..0x07FFFF` are preserved):
+   ```bash
+   sudo .venv/bin/python ~/ZBee420/tools/flash_zbee.py -p /dev/ttyACM0 ZBee154-PolarisPro160SQ.bin
+   ```
+4. Disconnect `SWS` and `3.3 V`, then insert a fresh 3.0 V battery.
+
+---
+
+### Method 2 (Fallback): Blind MicroPython Unbrick Script (`unlock_wipe.py`)
+
+If you only have a bare Raspberry Pi Pico running standard MicroPython (no resistors, no bidirectional programmer firmware), `unlock_wipe.py` resets the MCU, halts the CPU, wakes flash (`0xAB`), clears SR1/SR2, and erases the first 4 KB sectors at `0x000000`, `0x020000`, and `0x040000`.
+
+> **Limitation:** Like the web flashers, `unlock_wipe.py` is **unidirectional (TX-only)** — it prints `"Unlock & wipe done!"` without reading `RX`, so it cannot confirm whether `0x0602=0x05` or `WRSR` actually succeeded on `0xEB6013` flash. If a tag still fails to boot or flash after running `unlock_wipe.py`, use **Method 1** above.
 
 #### Wiring
 
@@ -105,8 +122,8 @@ unlock_and_wipe(460800)
 print("Unlock & wipe done!")
 ```
 
-### Next Steps
+### Next Steps after `unlock_wipe.py`
 
 1. Power-cycle `VCC` on the tag.
-2. The firmware will no longer boot (no LED activity, MCU stays awake in ROM bootloader with SWS active and Flash unlocked).
-3. Connect your standard USB-UART adapter and flash your target firmware normally using the web flasher (921600 baud, **Write Firmware only — do NOT run Erase All**).
+2. The firmware will no longer boot (MCU stays awake in ROM bootloader with SWS active and Flash unlocked).
+3. Flash your target `.bin` via **Method 1** (or via WebSerial at `460800`/`921600` baud, **Write Firmware only — do NOT run Erase All**).
