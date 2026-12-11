@@ -1,12 +1,12 @@
 [
   {
-    "fileName": "ZBee154-Nebular154-v0.3.3.zigbee",
-    "fileVersion": 22360065,
-    "fileSize": 163954,
-    "url": "https://github.com/steanlab/ZBee154/releases/download/v0.3.3/ZBee154-Nebular154-v0.3.3.zigbee",
+    "fileName": "ZBee154-Nebular154-v0.3.4.zigbee",
+    "fileVersion": 22425601,
+    "fileSize": 163970,
+    "url": "https://github.com/steanlab/ZBee154/releases/download/v0.3.4/ZBee154-Nebular154-v0.3.4.zigbee",
     "imageType": 33108,
     "manufacturerCode": 4417,
-    "sha512": "d098f086a4464c9e9de24e6b4d3231a550454468a880c2fdba2b717d0e41cdfbb138f7097644ea1df79e4ff87acb0d746ca11048e4ba56c1c385773e8d87016b",
+    "sha512": "f84ddba120d86bca8cc7fd55f31b2123ef4b9912bfd12d47aeb4052e55d69b70b2da751435b66b9cec81ba9be0a298b2dfe302cae7f63f3f9d8691b33a0c6800",
     "otaHeaderString": "ZigbeeTLc OTA",
     "modelId": "ZBee154",
     "manufacturerName": [
@@ -14,13 +14,27 @@
     ]
   },
   {
-    "fileName": "ZBee154-StellarPro154R-v0.3.3.zigbee",
-    "fileVersion": 22360065,
-    "fileSize": 163938,
-    "url": "https://github.com/steanlab/ZBee154/releases/download/v0.3.3/ZBee154-StellarPro154R-v0.3.3.zigbee",
+    "fileName": "ZBee154-PolarisPro160SQ-v0.3.4.zigbee",
+    "fileVersion": 22425601,
+    "fileSize": 163970,
+    "url": "https://github.com/steanlab/ZBee154/releases/download/v0.3.4/ZBee154-PolarisPro160SQ-v0.3.4.zigbee",
+    "imageType": 33110,
+    "manufacturerCode": 4417,
+    "sha512": "d179c982053b1382329eed1eaa61414d274abcbf73f5baffa9bd75ca664c650fa915d5b9dde70db1f6c9cd73675f789df4e002943311933199c2e530bd8d01cd",
+    "otaHeaderString": "ZigbeeTLc OTA",
+    "modelId": "ZBee154",
+    "manufacturerName": [
+      "steanlab"
+    ]
+  },
+  {
+    "fileName": "ZBee154-StellarPro154R-v0.3.4.zigbee",
+    "fileVersion": 22425601,
+    "fileSize": 163954,
+    "url": "https://github.com/steanlab/ZBee154/releases/download/v0.3.4/ZBee154-StellarPro154R-v0.3.4.zigbee",
     "imageType": 33109,
     "manufacturerCode": 4417,
-    "sha512": "ff544facdb160607d5f686ba004db395de21e9dc88ce33b6c215e477f3e082f23d6d3f9467aae8a2baa3ecb65bce4ffecdd9956de8dfdcf9545d553902dc8d9b",
+    "sha512": "62d0aadda81eff29688801047ad814635888013584ef334eb0805cbf1bc24db13643818abef971248ec93d7c85d23ce0b67e2f2928088d17081cc59cabdb7480",
     "otaHeaderString": "ZigbeeTLc OTA",
     "modelId": "ZBee154",
     "manufacturerName": [
