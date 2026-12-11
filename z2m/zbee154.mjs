@@ -1,4 +1,4 @@
-// zigbee2mqtt external converter for ZBee154 (Hanshow Nebular 154 & Stellar Pro-154R-N, v0.3.0+)
+// ZBee154 Zigbee2MQTT external converter (v0.3.0+, Hanshow Nebular 154 / 154R-N, Stellar Pro-154R-N & Polaris Pro-160SQ-NP)
 
 import {Zcl} from 'zigbee-herdsman';
 import {presets as e, access as ea} from 'zigbee-herdsman-converters/lib/exposes';
@@ -271,7 +271,7 @@ const definition = {
     fingerprint: [{modelID: 'ZBee154', manufacturerName: 'steanlab'}],
     model: 'ZBee154',
     vendor: 'steanlab',
-    description: 'Zigbee e-paper tag (Hanshow Nebular 154 & Stellar Pro-154R-N) with multi-language UTF-8, icons, QR/chart layouts, and NFC tap toggle.',
+    description: 'Hanshow Nebular 154 / 154R-N, Stellar Pro-154R-N, Polaris Pro-160SQ-NP 200x200 e-paper tag (ZBee154)',
     ota: true,
     extend: [
         battery({percentage: true, voltage: true, voltageReporting: false}),
@@ -326,7 +326,7 @@ const definition = {
         e.enum('panel_status', ea.STATE_GET, Object.values(statusByValue)).withDescription('Last panel operation status'),
         e.numeric('panel_timeouts', ea.STATE_GET).withValueMin(0).withValueMax(255).withDescription('Panel BUSY timeouts'),
         e.numeric('panel_temp', ea.STATE_GET).withUnit('°C').withDescription('Panel controller temperature'),
-        e.numeric('panel_temp_raw', ea.STATE_GET).withValueMin(0).withValueMax(65535).withDescription('Raw CMD 0x40 register'),
+        e.numeric('panel_temp_raw', ea.STATE_GET).withDescription('Raw panel temperature register (CMD 0x40 / 0x1B)'),
         e.numeric('refresh_seq', ea.STATE_GET).withValueMin(0).withValueMax(65535).withDescription('Increments when EPD refresh completes'),
     ],
 };

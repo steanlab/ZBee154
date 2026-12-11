@@ -7,10 +7,11 @@ Hardware specifications for the Hanshow 1.54" and 1.60" TLSR8359 tag family supp
 - **verified (ZBee154 tag)**: confirmed on a real tag running this firmware,
 - **unknown / not yet tried**: neither.
 
-**All three supported lineups are flashed and verified on real hardware (`verified (ZBee154 tag)`):**
-- **Nebular 154 BWRY** (`Nebular-154R-N`, `Nebular-Plus-154Q-N`, `Nebular-Pro-154Q-N` — `BOARD_ZBEE154 = 64`)
-- **Stellar Pro-154R-N-E4HW** (`BOARD_STELLAR_PRO_154R = 65`)
-- **Polaris Pro-160SQ-NP** (`BOARD_POLARIS_PRO_160SQ = 66`)
+**Supported lineups:**
+- **Nebular 154 BWRY** (`Nebular-154Q-N`, `Nebular-Plus-154Q-N`, `Nebular-Pro-154Q-N` — `BOARD_ZBEE154 = 64`) — `verified (ZBee154 tag)`
+- **Stellar Pro-154R-N-E4HW** (`BOARD_STELLAR_PRO_154R = 65`) — `verified (ZBee154 tag)`
+- **Polaris Pro-160SQ-NP** (`BOARD_POLARIS_PRO_160SQ = 66`) — `verified (ZBee154 tag)`
+- **Nebular 154R-N BWR** (`BOARD_NEBULAR_154R = 67`, OEPL Type 18 `154 HS BWR H SSD`) — `verified (ZBee154 build)` (live ZBee154 tag check pending; pinout verified via ATC HW Config / OEPL)
 
 ## Quick facts
 
@@ -20,6 +21,7 @@ Hardware specifications for the Hanshow 1.54" and 1.60" TLSR8359 tag family supp
 | RAM | 64 KB SRAM. Deep-sleep retention keeps only the lower 32 KB. This build uses ~23 KB of it (verified (ZBee154 build): `TlsrMemInfo.py`'s own report, no overflow warning) |
 | Panel (Nebular 154 BWRY) | 1.54", 200x200, four colours (black, white, yellow, red), "JD"-family controller, full refresh about 25 s. Verified (badge154 / ZBee154 tag) |
 | Panel (Stellar Pro-154R-N-E4HW) | 1.54", 200x200, three colours (black, white, red), SSD1680 controller, BUSY active-high. Verified (ZBee154 tag) |
+| Panel (Nebular 154R-N BWR) | 1.54", 200x200, three colours (black, white, red), SSD1675/SSD1680 controller, BUSY active-high. Pinout verified via OEPL / Type 18 |
 | Panel (Polaris Pro-160SQ-NP) | 1.60" square (`183 DPI`), 200x200, four colours (black, white, yellow, red), "JD"-family controller, BUSY active-low, full refresh about 25 s. Verified (ZBee154 tag) |
 | NFC | FM11NT083V on I2C (`0xAE` 8-bit / `0x57` 7-bit). Tap detection verified (ZBee154 tag) |
 | LED | One RGB LED, three pins, active low. Verified (badge154 / ZBee154 tag) |
@@ -31,7 +33,7 @@ Hardware specifications for the Hanshow 1.54" and 1.60" TLSR8359 tag family supp
 ## Pins
 
 ### Hanshow Nebular 154 BWRY (`BOARD_ZBEE154 = 64`) & Polaris Pro-160SQ-NP (`BOARD_POLARIS_PRO_160SQ = 66`)
-Applies to **Nebular-154R-N**, **Nebular-Plus-154Q-N**, **Nebular-Pro-154Q-N** (BWRY, `IMAGE_TYPE = 0x8154`) and **Polaris Pro-160SQ-NP** (1.60" 200x200 BWRY, `IMAGE_TYPE = 0x8156`). Verified (ZBee154 tag).
+Applies to **Nebular-154Q-N**, **Nebular-Plus-154Q-N**, **Nebular-Pro-154Q-N** (BWRY, `IMAGE_TYPE = 0x8154`) and **Polaris Pro-160SQ-NP** (1.60" 200x200 BWRY, `IMAGE_TYPE = 0x8156`). Verified (ZBee154 tag).
 
 > **Developer note:** Polaris Pro-160SQ-NP shares the exact same SoC, pinout, BUSY/ENABLE polarity, LED pins, NFC wiring, and VBAT ADC channel as Nebular 154 BWRY. See the Polaris Pro-160SQ-NP reference section below for flash layout, pixel format, and EPD command sequence details.
 
@@ -50,19 +52,20 @@ Applies to **Nebular-154R-N**, **Nebular-Plus-154Q-N**, **Nebular-Pro-154Q-N** (
 | NFC CS | PC6 | Low during I2C access, high otherwise |
 | NFC IRQ | PC4 | Idles high, active-low on RF/field event |
 
-### Hanshow Stellar Pro-154R-N-E4HW (`BOARD_STELLAR_PRO_154R = 65`)
-`IMAGE_TYPE = 0x8155`. Verified (`ZBee154 tag`). Differs from Nebular/Polaris in EPD SPI/power and red LED pins:
+### Hanshow Stellar Pro-154R-N-E4HW (`BOARD_STELLAR_PRO_154R = 65`) & Nebular 154R-N (`BOARD_NEBULAR_154R = 67`)
+`IMAGE_TYPE = 0x8155` (Stellar Pro-154R-N-E4HW) and `IMAGE_TYPE = 0x8157` (Nebular 154R-N BWR, Type 18 `154 HS BWR H SSD`). Both share the exact same pinout:
 
 | Function | Pin | Notes |
 |---|---|---|
 | Panel RESET | PD4 | Active-low reset pulse |
 | Panel DC | PD7 | `0` = command, `1` = data |
-| Panel BUSY | PA1 | **Active-high** for SSD1680: `1` = busy, `0` = idle |
+| Panel BUSY | PA1 | **Active-high** for SSD1675/1680: `1` = busy, `0` = idle |
 | Panel CS | PB4 | Active-low |
 | Panel CLK | PB5 | Software SPI (bit-banged Mode 0), MSB first |
 | Panel MOSI | PB6 | Also switched to input for temperature read after command `0x1B` |
-| Panel power ENABLE | PC5 | Driven `0` = panel powered (active-low) |
-| LED red / green / blue | PB7 / PD3 / PA7 | Active-low |
+| Panel power ENABLE | PC5 | Driven `0` = panel powered (**active-low**). Input + 1 MΩ pull-up when off |
+| Panel power ENABLE1 | PB7 | Driven `1` = panel powered (**active-high**). Input + 100 kΩ pull-down when off |
+| LED red / green / blue | PD2 / PD3 / PA7 | Active-low |
 | Battery ADC | PB3 | SoC VBAT mode (`SHL_ADC_VBAT = B3P`) |
 | NFC SDA / SCL | PC0 / PC1 | Hardware I2C (`I2C_GPIO_GROUP_C0C1`, 400 kHz) |
 | NFC CS | PC6 | Low during I2C access, high otherwise |

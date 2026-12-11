@@ -1,6 +1,6 @@
 # Flashing ZBee154 with the RP2040 Programmer
 
-Reliable wired flashing guide for **Hanshow Nebular 154**, **Stellar Pro-154R-N-E4HW**, and **Polaris Pro-160SQ-NP** tags (`TLSR8359`) using the bidirectional RP2040-Zero SWire programmer ([`gerard780/hanshow-rp2040-programmer`](https://github.com/gerard780/hanshow-rp2040-programmer) v1.6) and [`tools/flash_zbee.py`](../tools/flash_zbee.py).
+Reliable wired flashing guide for **Hanshow Nebular 154**, **Stellar Pro-154R-N-E4HW**, **Polaris Pro-160SQ-NP**, and **Nebular 154R-N** tags (`TLSR8359`) using the bidirectional RP2040-Zero SWire programmer ([`gerard780/hanshow-rp2040-programmer`](https://github.com/gerard780/hanshow-rp2040-programmer) v1.6) and [`tools/flash_zbee.py`](../tools/flash_zbee.py).
 
 ## Why RP2040 + `flash_zbee.py` instead of WebSerial?
 
@@ -44,7 +44,10 @@ Choose the `.bin` matching your tag hardware and run:
   ```bash
   sudo .venv/bin/python tools/flash_zbee.py -p /dev/ttyACM0 firmware/prebuilt/ZBee154-PolarisPro160SQ-v*.bin
   ```
-
+- **Nebular 154R-N BWR (`IMAGE_TYPE 0x8157`):**
+  ```bash
+    sudo .venv/bin/python tools/flash_zbee.py -p /dev/ttyACM0 firmware/prebuilt/ZBee154-Nebular154R-v*.bin
+  ```
 *(Back up your stock flash first using `readback.py` from `gerard780/hanshow-rp2040-programmer` before flashing.)*
 
 ## 4. After Flashing

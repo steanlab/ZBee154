@@ -14,6 +14,7 @@ Display layouts, icons, QR/chart rendering, LED alerts, and diagnostics live in 
   - `0x8154`: Hanshow Nebular 154 BWRY (`BOARD_ZBEE154`)
   - `0x8155`: Hanshow Stellar Pro-154R-N-E4HW BWR (`BOARD_STELLAR_PRO_154R`)
   - `0x8156`: Hanshow Polaris Pro-160SQ-NP BWRY (`BOARD_POLARIS_PRO_160SQ`)
+  - `0x8157`: Hanshow Nebular 154R-N BWR (`BOARD_NEBULAR_154R`)
 
 ## Cluster `0xFC00` attributes
 
@@ -23,7 +24,7 @@ Display layouts, icons, QR/chart rendering, LED alerts, and diagnostics live in 
 | `0x0001` | Line 2 | `CHAR_STR` (`0x42`) | R / W | Up to 36 rendered chars with word-wrap (Title in `sensor`, Big Value in `chart`, Caption in `qr`) |
 | `0x0002` | Line 3 | `CHAR_STR` (`0x42`) | R / W | Up to 36 rendered chars with word-wrap (Subtitle) |
 | `0x0003` | Line 4 | `CHAR_STR` (`0x42`) | R / W | Up to 36 rendered chars with word-wrap (or up to 44 ASCII-encoded chart points `char(32 + 0..92)` in `chart` layout) |
-| `0x0004` | Accent | `UINT8` (`0x20`) | R / W | `0` normal / `1` yellow / `2` red (on 3-colour BWR panels such as Stellar Pro-154R, `yellow` falls back to `red`) |
+| `0x0004` | Accent | `UINT8` (`0x20`) | R / W | `0` normal / `1` yellow / `2` red (on 3-colour BWR panels such as Stellar Pro-154R and Nebular 154R-N, `yellow` falls back to `red`) |
 | `0x0005` | Panel timeouts | `UINT8` (`0x20`) | R, Reportable | `0`–`255`. BUSY waits that timed out (`> 45 s` refresh or `> 400 ms` init). `0` on a healthy panel |
 | `0x0006` | Notify LED | `UINT8` (`0x20`) | R / W | `0` off / `1` red / `2` green / `3` blue / `4` yellow (5 s pulse-blink, 60 ms/440 ms, resets to `0` on start) |
 | `0x0007` | Panel temp raw | `UINT16` (`0x21`) | R, Reportable | Raw 16-bit panel controller temp (`CMD 0x40` / `0x1B`, `(b0 << 8) \| b1`; e.g. `0x1800` / `6144` = `24.0 °C`) |

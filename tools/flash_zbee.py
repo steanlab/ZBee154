@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Flash ZBee420 / ZBee420RN firmware (.bin up to 256 KB) via hanshow-rp2040-programmer RP2040-Zero bridge."""
+"""Flash ZBee154 firmware (.bin up to 256 KB) via hanshow-rp2040-programmer RP2040-Zero bridge."""
 import argparse
 import hashlib
 import importlib.util
@@ -69,7 +69,7 @@ def main():
     ap.add_argument("-t", "--tact", type=int, default=5000, help="SWire activation window in ms")
     ap.add_argument("--programmer-dir", type=Path, default=None, help="Path to hanshow-rp2040-programmer checkout")
     ap.add_argument("--run", action="store_true", help="Reset CPU after verified write")
-    ap.add_argument("firmware", type=Path, help="Path to Zbee420-XL3N.bin or ZBee420RN.bin")
+    ap.add_argument("firmware", type=Path, help="Path to ZBee154-*.bin")
     args = ap.parse_args()
 
     prog_dir = resolve_programmer_dir(args.programmer_dir)

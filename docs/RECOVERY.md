@@ -1,6 +1,6 @@
-# Recovering / Flashing Locked Hanshow TLSR8359 Tags (Nebular 154, Stellar Pro-154R-N, Polaris Pro-160SQ-NP)
+# Recovering / Flashing Locked Hanshow TLSR8359 Tags (Nebular 154, Stellar Pro-154R-N, Polaris Pro-160SQ-NP, Nebular 154R-N)
 
-Guide to unlock, recover, or reliably flash **Hanshow Nebular 154**, **Stellar Pro-154R-N-E4HW**, and **Polaris Pro-160SQ-NP** tags (Telink `TLSR8359`).
+Guide to unlock, recover, or reliably flash **Hanshow Nebular 154**, **Stellar Pro-154R-N-E4HW**, **Polaris Pro-160SQ-NP**, and **Nebular 154R-N** tags (Telink `TLSR8359`).
 
 ---
 

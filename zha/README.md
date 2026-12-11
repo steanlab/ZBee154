@@ -1,19 +1,25 @@
 # ZHA quirk
 
-[`quirk_zbee154.py`](quirk_zbee154.py) registers ZBee154's custom panel cluster (`0xFC00`) with ZHA (Home Assistant's built-in zigpy-based Zigbee integration), so ZHA recognises the four writable text attributes, the colour accent, the short LED alert attribute, and the read-only timeout counter instead of showing an unknown manufacturer-specific cluster.
+[`quirk_zbee154.py`](quirk_zbee154.py) registers ZBee154's custom panel cluster (`0xFC00`) with ZHA (Home Assistant's built-in zigpy-based Zigbee integration), exposing all v0.3.x display controls and diagnostic sensors instead of an unknown manufacturer-specific cluster.
 
-`accent` and `notify_led` each get a dedicated Home Assistant `select` entity (via quirks v2 `.enum()`), and `panel_timeouts` gets a dedicated `sensor` entity (via `.sensor()`). NFC tap events (`On/Off` `Toggle` from outgoing cluster `0x0006`) are handled natively by ZHA as `zha_event` and need no quirk code.
+NFC tap events (`On/Off` `Toggle` from outgoing cluster `0x0006`) are handled natively by ZHA as `zha_event` and need no quirk code.
 
-**Not yet verified against a running ZHA instance or a real device.** The quirk sets `manufacturer_id_override = foundation.ZCLHeader.NO_MANUFACTURER_ID`, `is_manufacturer_specific=False` on attributes (matching the firmware's `MANUFACTURER_CODE_NONE`), and `fallback_name` on all quirks v2 entities. No dedicated Home Assistant `text` entity is created for `line1`-`line4`, because `zigpy.quirks.v2` does not document a string/text entity builder method (`sensor`, `binary_sensor`, `switch`, `number`, `enum`, `write_attr_button`, `command_button`).
+**Not yet verified against a running ZHA instance or a real device.** The quirk sets `manufacturer_id_override = foundation.ZCLHeader.NO_MANUFACTURER_ID`, `is_manufacturer_specific=False` on attributes (matching the firmware's `MANUFACTURER_CODE_NONE`), and `fallback_name` on all quirks v2 entities. No dedicated Home Assistant `text` entity is created for `line1`–`line4`, because `zigpy.quirks.v2` does not provide a string/text entity builder method.
 
-## What this gets you today
+## Entities exposed
 
-With the quirk installed:
+- **`Layout`** (`select`): `Classic`, `Sensor`, `Alert`, `QR`, `Chart`.
+- **`Icon ID`** (`number`): `0`–`24` (built-in 16×16 icons).
 - **`Accent`** (`select`): `Normal`, `Yellow`, `Red`.
 - **`Notify LED`** (`select`): `Off`, `Red`, `Green`, `Blue`, `Yellow` (5 s low-duty pulse-blink).
-- **`Panel timeouts`** (`sensor`): `0`-`255` (`0` on a healthy panel).
+- **`Invert`** (`switch`): light / dark theme.
+- **`Rotation`** (`select`): `0°`, `90°`, `180°`, `270°`.
+- **`Panel status`** (`sensor`): `OK`, `Refreshing`, `LowBatterySkip`, `BusyTimeout`, `QRError`.
+- **`Panel timeouts`** (`sensor`): `0`–`255` (`0` on a healthy panel).
+- **`Panel temp raw`** (`sensor`): raw 16-bit panel controller temperature (`256` = `1.0 °C`).
+- **`Refresh seq`** (`sensor`): increments after every completed refresh.
 - **NFC tap events**: listen for `zha_event` (`command: toggle`) or bind cluster `0x0006` directly to another Zigbee device.
-- **Four panel lines (`line1`-`line4`)**: set through Home Assistant's UI (**Settings → Devices & services → (ZBee154 device) → Manage zigbee device → Clusters tab → cluster `0xfc00` → attribute `0x0000`-`0x0003` → Write Attribute**) or from automations using the standard `zha.set_zigbee_cluster_attribute` service.
+- **Four panel lines (`line1`–`line4`)**: set through Home Assistant's UI (**Settings → Devices & services → (ZBee154 device) → Manage zigbee device → Clusters tab → cluster `0xfc00` → attribute `0x0000`–`0x0003` → Write Attribute**) or from automations using `zha.set_zigbee_cluster_attribute`.
 
 ## Installing
 
