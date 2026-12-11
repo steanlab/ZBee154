@@ -2,31 +2,32 @@
 
 Zigbee 3.0 End Device firmware for **Hanshow** 1.54" / 1.60" (200×200, Telink TLSR8359) e-paper tags — a Zigbee port of [badge154](https://github.com/steanlab/badge154):
 
-- **BWRY 1.54" (black/white/yellow/red, `IMAGE_TYPE = 0x8154`)**: **Nebular-154R-N**, **Nebular-Plus-154Q-N**, **Nebular-Pro-154Q-N**
+- **BWRY 1.54" (black/white/yellow/red, `IMAGE_TYPE = 0x8154`)**: **Nebular-154Q-N**, **Nebular-Plus-154Q-N**, **Nebular-Pro-154Q-N**
 - **BWR 1.54" (black/white/red, `IMAGE_TYPE = 0x8155`)**: **Stellar Pro-154R-N-E4HW**
 - **BWRY 1.60" square (black/white/yellow/red, `IMAGE_TYPE = 0x8156`)**: **Polaris Pro-160SQ-NP**
+- **BWR 1.54" (black/white/red, `IMAGE_TYPE = 0x8157`)**: **Nebular-154R-N**
 
-> **Verified on live hardware** (Nebular 154 BWRY, Stellar Pro-154R-N-E4HW, and Polaris Pro-160SQ-NP) with Zigbee2MQTT 2.x and Home Assistant (5 layouts, proportional UTF-8 text, on-device QR, OTA upgrades, NFC tap toggle, LED alerts, battery & panel temperature reporting). ZHA quirk live testing is pending.
+> **Verified on live hardware** (Nebular 154 BWRY, Stellar Pro-154R-N-E4HW, and Polaris Pro-160SQ-NP; Nebular-154R-N BWR live tag test pending) with Zigbee2MQTT 2.x and Home Assistant (5 layouts, proportional UTF-8 text, on-device QR, OTA upgrades, NFC tap toggle, LED alerts, battery & panel temperature reporting). ZHA quirk live testing is pending.
 >
 > Use at your own risk, no warranty. Unofficial: not affiliated with Hanshow, Telink, the Zigbee Alliance / Connectivity Standards Alliance, Home Assistant or Koenkk/zigbee2mqtt.
 
 ## What it does (v0.3.0+)
 
-- **Standard Zigbee 3.0 End Device**: Power Configuration (battery voltage & percentage), Identify (green LED blink), Poll Control (`sendWhen: 'active'` queue support), OTA Upgrade (`.zigbee`, `IMAGE_TYPE = 0x8154` for Nebular BWRY / `0x8155` for Stellar Pro BWR / `0x8156` for Polaris Pro 160SQ BWRY), and outgoing `On/Off` `Toggle` (`0x0006`) on NFC tap.
-- **200×200 E-Paper Display (`0xFC00`)** with **5 built-in layouts** (`classic`, `sensor`, `alert`, `qr`, `chart`), **dark mode** (`invert`), **display rotation** (`0` / `90` / `180` / `270`), and `normal`/`yellow`/`red` accents (4-colour BWRY on Nebular/Polaris; `yellow` falls back to `red` on 3-colour Stellar Pro BWR).
+- **Standard Zigbee 3.0 End Device**: Power Configuration (battery voltage & percentage), Identify (green LED blink), Poll Control (`sendWhen: 'active'` queue support), OTA Upgrade (`.zigbee`, `IMAGE_TYPE = 0x8154` for Nebular BWRY / `0x8155` for Stellar Pro BWR / `0x8156` for Polaris Pro 160SQ BWRY / `0x8157` for Nebular 154R-N BWR), and outgoing `On/Off` `Toggle` (`0x0006`) on NFC tap.
+- **200×200 E-Paper Display (`0xFC00`)** with **5 built-in layouts** (`classic`, `sensor`, `alert`, `qr`, `chart`), **dark mode** (`invert`), **display rotation** (`0` / `90` / `180` / `270`), and `normal`/`yellow`/`red` accents (4-colour BWRY on Nebular 154Q/Polaris; `yellow` falls back to `red` on 3-colour Stellar Pro / Nebular 154R-N BWR).
 - **Proportional UTF-8 DejaVu Sans fonts (13/14/34 px)** with automatic word-wrap (up to 36 chars/line): English, Russian, Ukrainian (`Ґ Є І Ї`), Belarusian (`Ў`), Polish (`Ą Ć Ę Ł Ń Ó Ś Ź Ż`), Lithuanian (`Č Ė Į Š Ų Ū Ž`), German/French basics, plus UI symbols (`° № ± × € £ ₴ ₽ ↑ ↓ ← → ✓ ✕ • « »`).
 - **24 built-in pixel-art icons** and **on-device QR code generator** (Versions 1–5 EC-L, up to 106 bytes — no bitmap transfers needed).
 - **RGB LED notifications**: double blue flash on NFC tap, plus `notify_led` (`off`/`red`/`green`/`blue`/`yellow`, 5 s battery-friendly pulse-blink).
-- **NV flash persistence & power safety**: saves display state (`108` UTF-8 bytes/line) across battery swaps, enforces `< 2550 mV` brownout protection before EPD refreshes, deduplicates identical screen updates, and reports `panel_status`, `panel_timeouts`, `panel_temp`, and `refresh_seq`.
+- **NV flash persistence & power safety**: saves display state (`108` UTF-8 bytes/line) across battery swaps, enforces `< 2550 mV` brownout protection before EPD refreshes, deduplicates identical screen updates, and reports `panel_status`, `panel_timeouts`, `panel_temp`, and `refresh_seq` after refreshes.
 - **UART/SWire-friendly recovery**: keeps `PA7` (`LED_BLUE` / `SWS`) in `AS_SWIRE` mode during boot recovery (`500 ms`) and idle/sleep.
 
 ## Quick start
 
-1. **Back up the stock flash first**, then flash the `.bin` matching your tag model (`ZBee154-Nebular154`, `ZBee154-StellarPro154R`, or `ZBee154-PolarisPro160SQ`) from [Releases](https://github.com/steanlab/ZBee154/releases) (or [`firmware/prebuilt/`](firmware/prebuilt)) — see [`firmware/README.md`](firmware/README.md).
-   - **Newer locked tags (`Stellar Pro-154R-N`, `Polaris Pro-160SQ-NP`, `0xEB6013` SPI flash):** browser WebSerial flashers are TX-only and often report `"Done"` without writing anything. Use the bidirectional RP2040 programmer ([`docs/FLASHING.md`](docs/FLASHING.md) + [`tools/flash_zbee.py`](tools/flash_zbee.py)).
+1. **Back up the stock flash first**, then flash the `.bin` matching your tag model (`ZBee154-Nebular154`, `ZBee154-StellarPro154R`, `ZBee154-PolarisPro160SQ`, or `ZBee154-Nebular154R`) from [Releases](https://github.com/steanlab/ZBee154/releases) (or [`firmware/prebuilt/`](firmware/prebuilt)) — see [`firmware/README.md`](firmware/README.md).
+   - **Newer locked tags (`Stellar Pro-154R-N`, `Polaris Pro-160SQ-NP`, `Nebular-154R-N`, `0xEB6013` SPI flash):** browser WebSerial flashers are TX-only and often report `"Done"` without writing anything. Use the bidirectional RP2040 programmer ([`docs/FLASHING.md`](docs/FLASHING.md) + [`tools/flash_zbee.py`](tools/flash_zbee.py)).
    - Never run full chip erase (`Erase All`) — factory panel calibration, screen config (`0x07E000`), and MAC data are stored in upper flash sectors.
    - Disconnect `SWS` (`PA7`) after flashing (or insert a 470–1000 Ω resistor on `TX -> SWS`), because `PA7` also drives the active-low blue LED.
-   - **Upgrading from `<= v0.2.9`:** `IMAGE_TYPE` changed from `0x0240` to `0x8154`, so updating from `<= v0.2.9` requires a one-time wired `.bin` flash; all future updates work over Zigbee OTA (`.zigbee`).
+   - **Upgrading from `<= v0.2.9`:** `IMAGE_TYPE` changed from `0x0240` to `0x8154` (and `0x8155`–`0x8157` for other hardware variants), so updating from `<= v0.2.9` requires a one-time wired `.bin` flash; all future updates work over Zigbee OTA (`.zigbee`).
    - If a web-flasher cannot overwrite an earlier build, see [`docs/RECOVERY.md`](docs/RECOVERY.md).
 2. **Zigbee2MQTT (recommended, verified live on 2.x):** copy [`z2m/zbee154.mjs`](z2m/zbee154.mjs) to `data/external_converters/`, enable `enable_external_js: true` in `configuration.yaml`, optionally add [`ota_index.json`](ota_index.json) under `ota.zigbee_ota_override_index_location`, restart Zigbee2MQTT, and pair the tag (tap with an NFC phone to wake / check in faster). See [`z2m/README.md`](z2m/README.md).
 3. **ZHA (Home Assistant):** copy [`zha/quirk_zbee154.py`](zha/quirk_zbee154.py) into your custom quirks folder and restart Home Assistant. See [`zha/README.md`](zha/README.md).
@@ -35,34 +36,34 @@ Zigbee 3.0 End Device firmware for **Hanshow** 1.54" / 1.60" (200×200, Telink T
 ## Zigbee2MQTT examples (`zigbee2mqtt/<friendly_name>/set`)
 
 Classic 4-line text (UTF-8):
-```json
+~~~json
 {"layout": "classic", "line1": "№ 14 ПРИХОЖАЯ", "line2": "ŚMIECI: JUTRO", "line3": "ŠILUMA: 22.5°C", "line4": "ДВЕРІ ЗАЧИНЕНІ", "accent": "red"}
-```
+~~~
 
 Sensor widget (with `mdi:` icon alias and dark theme):
-```json
+~~~json
 {"layout": "sensor", "icon": "mdi:thermometer", "line1": "23.4°C", "line2": "ГОСТИНАЯ", "line3": "ВЛАЖНОСТЬ: 48%", "accent": "normal", "invert": false}
-```
+~~~
 
 Alert banner with LED blink:
-```json
+~~~json
 {"layout": "alert", "icon": "door_open", "line1": "ВНИМАНИЕ", "line2": "ВХОДНАЯ ДВЕРЬ", "line3": "ОТКРЫТА 10 МИН", "accent": "red", "notify_led": "red"}
-```
+~~~
 
 On-device QR code (Wi-Fi / Home Assistant URL):
-```json
+~~~json
 {"layout": "qr", "line1": "WIFI:T:WPA;S:GuestNet;P:Secret123;;", "line2": "GUEST WI-FI", "accent": "normal"}
-```
+~~~
 
 Sparkline chart:
-```json
+~~~json
 {"layout": "chart", "line1": "ТЕМПЕРАТУРА", "line2": "24.1°C", "line3": "24H HISTORY", "line4": [20, 24, 30, 42, 58, 75, 80, 62, 48, 40, 55, 70], "accent": "yellow"}
-```
+~~~
 
 Display rotation (`0`, `90`, `180`, `270`):
-```json
+~~~json
 {"rotation": "90"}
-```
+~~~
 
 ### Built-in Icons (`0`–`24`)
 
