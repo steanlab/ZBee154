@@ -19,13 +19,13 @@ Unidirectional browser-based UART-SWire flashers (such as `ATC_BLE_OEPL_Image_Up
 
 ### Method 1 (Recommended): Bidirectional RP2040 Flashing with Verification (`flash_zbee.py`)
 
-Because TX-only tools give false-positive `"Done"` messages on locked or sleeping SPI flash (`0xEB6013`), **the verified method for both initial flashing and recovery is the RP2040 bidirectional SWire programmer** ([`hanshow-rp2040-programmer`](https://github.com/steanlab/ZBee420/blob/main/docs/FLASHING.md) v1.6 + [`flash_zbee.py`](https://github.com/steanlab/ZBee420/blob/main/tools/flash_zbee.py)), which reads back JEDEC ID, wakes flash with `0xAB`, clears 16-bit `SR1+SR2` (`0x407C`) with status verification, writes `0x00000..`, and verifies full SHA-256:
+Because TX-only tools give false-positive `"Done"` messages on locked or sleeping SPI flash (`0xEB6013`), **the verified method for both initial flashing and recovery is the RP2040 bidirectional SWire programmer** ([`gerard780/hanshow-rp2040-programmer`](https://github.com/gerard780/hanshow-rp2040-programmer) v1.6 + [`tools/flash_zbee.py`](../tools/flash_zbee.py), see [`docs/FLASHING.md`](FLASHING.md)), which reads back JEDEC ID, wakes flash with `0xAB`, clears 16-bit `SR1+SR2` (`0x407C`) with status verification, writes `0x00000..`, and verifies full SHA-256:
 
 1. Remove the coin-cell battery from the tag.
-2. Wire `VCC (3.3 V)`, `GND`, `SWS`, and `NRST` to the RP2040 programmer.
+2. Wire `VCC (3.3 V)`, `GND`, `SWS`, and `NRST` to the RP2040 programmer (see [`docs/FLASHING.md`](FLASHING.md)).
 3. Flash directly with full SHA-256 verification (upper factory sectors `0x040000..0x07FFFF` are preserved):
    ```bash
-   sudo .venv/bin/python ~/ZBee420/tools/flash_zbee.py -p /dev/ttyACM0 ZBee154-PolarisPro160SQ.bin
+   sudo .venv/bin/python tools/flash_zbee.py -p /dev/ttyACM0 ZBee154-PolarisPro160SQ.bin
    ```
 4. Disconnect `SWS` and `3.3 V`, then insert a fresh 3.0 V battery.
 
