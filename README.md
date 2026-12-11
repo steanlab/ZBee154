@@ -78,6 +78,12 @@ Sparkline chart (numeric arrays auto-scale cleanly):
 | [`ota_index.json`](ota_index.json) | Zigbee2MQTT local OTA index pointing to the latest release |
 | [`NOTICE.md`](NOTICE.md) | third-party licences and provenance |
 
+## Media coverage
+
+- **Hackster.io** (EN, Dec 2026) — [The Price Is Right for These Zigbee Displays](https://www.hackster.io/news/the-price-is-right-for-these-zigbee-displays-355e16c6c3db) by Nick Bild
+- **KOENNIG.de** (DE, Dec 2026) — [ZBee154: Alte Preisschilder als Zigbee-Anzeige – mit Grenzen](https://koennig.de/zbee154-alte-preisschilder-als-zigbee-anzeige-mit-grenzen/)
+- **MechaNoticias** (ES, Dec 2026) — [ZBee154 convierte etiquetas de precio e-paper en pantallas Zigbee](https://noticias.mechatronicstore.cl/robotica/zbee154-convierte-etiquetas-de-precio-e-paper-en-pantallas-zigbee)
+
 ## Credits and licence
 
 MIT licence, see [`LICENSE`](LICENSE). Firmware builds on [pvvx/ZigbeeTLc](https://github.com/pvvx/ZigbeeTLc); hardware details come from [badge154](https://github.com/steanlab/badge154). Third-party licences and provenance: [`NOTICE.md`](NOTICE.md).
