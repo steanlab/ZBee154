@@ -4,12 +4,16 @@ ZBee154 is a Zigbee 3.0 Sleepy End Device. Standard clusters handle device manag
 
 Display layouts, icons, QR/chart rendering, LED alerts, and diagnostics live in custom cluster `0xFC00`.
 
-## Endpoint and clusters
+## Endpoint, OTA image types, and clusters
 
 - Endpoint: `1` (`src/app_EpCfg.c`).
 - Custom panel cluster ID: `0xFC00` (server).
 - Manufacturer code: none (`MANUFACTURER_CODE_NONE` / `0xFFFF`).
 - Outgoing NFC tap trigger: standard **On/Off (`0x0006`) client cluster** (`zcl_onOff_toggleCmd` via binding table).
+- OTA `IMAGE_TYPE` (`modelId`: `"ZBee154"`, `manufacturerName`: `"steanlab"`):
+  - `0x8154`: Hanshow Nebular 154 BWRY (`BOARD_ZBEE154`)
+  - `0x8155`: Hanshow Stellar Pro-154R-N-E4HW BWR (`BOARD_STELLAR_PRO_154R`)
+  - `0x8156`: Hanshow Polaris Pro-160SQ-NP BWRY (`BOARD_POLARIS_PRO_160SQ`)
 
 ## Cluster `0xFC00` attributes
 
@@ -19,16 +23,17 @@ Display layouts, icons, QR/chart rendering, LED alerts, and diagnostics live in 
 | `0x0001` | Line 2 | `CHAR_STR` (`0x42`) | R / W | Up to 36 rendered chars with word-wrap (Title in `sensor`, Big Value in `chart`, Caption in `qr`) |
 | `0x0002` | Line 3 | `CHAR_STR` (`0x42`) | R / W | Up to 36 rendered chars with word-wrap (Subtitle) |
 | `0x0003` | Line 4 | `CHAR_STR` (`0x42`) | R / W | Up to 36 rendered chars with word-wrap (or up to 44 ASCII-encoded chart points `char(32 + 0..92)` in `chart` layout) |
-| `0x0004` | Accent | `UINT8` (`0x20`) | R / W | `0` normal / `1` yellow / `2` red |
+| `0x0004` | Accent | `UINT8` (`0x20`) | R / W | `0` normal / `1` yellow / `2` red (on 3-colour BWR panels such as Stellar Pro-154R, `yellow` falls back to `red`) |
 | `0x0005` | Panel timeouts | `UINT8` (`0x20`) | R, Reportable | `0`–`255`. BUSY waits that timed out (`> 45 s` refresh or `> 400 ms` init). `0` on a healthy panel |
 | `0x0006` | Notify LED | `UINT8` (`0x20`) | R / W | `0` off / `1` red / `2` green / `3` blue / `4` yellow (5 s pulse-blink, 60 ms/440 ms, resets to `0` on start) |
-| `0x0007` | Panel temp raw | `UINT16` (`0x21`) | R, Reportable | Raw 16-bit panel controller temp (`CMD 0x40`, `(b0 << 8) \| b1`; e.g. `0x1800` / `6144` = `24.0 °C`) |
+| `0x0007` | Panel temp raw | `UINT16` (`0x21`) | R, Reportable | Raw 16-bit panel controller temp (`CMD 0x40` / `0x1B`, `(b0 << 8) \| b1`; e.g. `0x1800` / `6144` = `24.0 °C`) |
 | `0x0008` | Invert | `BOOLEAN` (`0x10`) | R / W | `0` white background / `1` black background (dark theme) |
 | `0x0009` | Icon | `UINT16` (`0x21`) | R / W | `0` none, `1`–`24` built-in 16×16 pixel-art icons (rendered 2× as 32×32) |
 | `0x000A` | Layout | `UINT8` (`0x20`) | R / W | `0` classic, `1` sensor, `2` alert, `3` qr, `4` chart |
 | `0x000B` | Refresh seq | `UINT16` (`0x21`) | R, Reportable | Increments on every completed e-paper refresh (confirms physical display update) |
-| `0xFFFD` | Cluster Revision | `UINT16` (`0x21`) | R | Standard ZCL global attribute |
 | `0x000C` | Panel status | `UINT8` (`0x20`) | R, Reportable | `0` ok, `1` refreshing, `2` low_battery_skip, `3` busy_timeout, `4` qr_error |
+| `0x000D` | Rotation | `UINT8` (`0x20`) | R / W | `0` = 0°, `1` = 90° CW, `2` = 180°, `3` = 270° CW |
+| `0xFFFD` | Cluster Revision | `UINT16` (`0x21`) | R | Standard ZCL global attribute |
 
 ### Layouts (`0x000A`)
 
@@ -52,8 +57,8 @@ All text layouts decode UTF-8 (`1–3` bytes per glyph) using proportional **Dej
 
 ### Write behaviour, power safety & NV persistence
 
-- Writing `0x0000`–`0x0004` or `0x0008`–`0x000A` triggers a **1-second debounce** (`panel_redraw_at`) before refreshing, coalescing multi-packet writes into one e-paper refresh.
-- Before driving the panel charge pump, firmware checks `measured_battery.mv` (`PB3` VBAT ADC) and skips refresh if `< 2450 mV` to prevent brownout bootloops.
-- Panel state (`line1`–`line4` up to 72 UTF-8 bytes/line, `accent`, `invert`, `layout`, `icon`) is saved to NV flash (`NV_MAGIC = 0x5A34`) and restored on cold boot without forcing a redundant e-paper redraw.
+- Writing `0x0000`–`0x0004`, `0x0008`–`0x000A`, or `0x000D` triggers a **1-second debounce** (`panel_redraw_at`) before refreshing, coalescing multi-packet writes into one e-paper refresh.
+- Before driving the panel charge pump, firmware checks `measured_battery.mv` (`PB3` VBAT ADC) and skips refresh if `< 2550 mV` (`panel_status = 2`) to prevent brownout bootloops.
+- Panel state (`line1`–`line4` up to 108 UTF-8 bytes/line, `accent`, `invert`, `layout`, `rotation`, `icon`) is saved to NV flash (`NV_MAGIC = 0x5A35`) and restored on cold boot without forcing a redundant e-paper redraw.
 - `PA7` (`LED_BLUE` / `SWS`) stays in `AS_SWIRE` mode with 1 MΩ pull-up during boot recovery (`500 ms`) and idle/sleep, switching to `AS_GPIO` only while blinking blue.
 - Identical screen payloads are deduplicated via an FNV-1a content hash so redundant Home Assistant updates skip both NV flash writes and EPD refreshes.
