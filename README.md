@@ -83,6 +83,7 @@ Display rotation (`0`, `90`, `180`, `270`):
 | [`docs/FLASHING.md`](docs/FLASHING.md) | bidirectional RP2040 flashing guide (`hanshow-rp2040-programmer` + `flash_zbee.py`) |
 | [`docs/RECOVERY.md`](docs/RECOVERY.md) | locked flash recovery & RP2040 (`unlock_wipe.py`) unbrick guide |
 | [`tools/flash_zbee.py`](tools/flash_zbee.py) | Python flasher with `0xAB` wake, `SR1+SR2` unlock, and SHA-256 verification |
+| [`tools/unlock_wipe.py`](tools/unlock_wipe.py) | Raspberry Pi Pico MicroPython unbrick and flash-unlock fallback script |
 | [`firmware/`](firmware/README.md) | flashing instructions and `prebuilt/` `.bin` / `.zigbee` binaries with `SHA256SUMS.txt` |
 | [`z2m/`](z2m/README.md) | Zigbee2MQTT external converter (`zbee154.mjs`) |
 | [`zha/`](zha/README.md) | ZHA custom quirk (`quirk_zbee154.py`) |
