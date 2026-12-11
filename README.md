@@ -74,6 +74,21 @@ Display rotation (`0`, `90`, `180`, `270`):
 - **Chip temperature reporting**: no calibrated reading function exists in this SDK (only a raw, uncalibrated ADC channel), so the Temperature Measurement cluster is not implemented rather than publish a fabricated number. Panel controller temperature is reported diagnostically as `panel_temp` / `panel_temp_raw`.
 - **ZHA live testing**: the ZHA quirk is updated for v0.3.0+ attributes (`layout`, `icon`, `invert`, `rotation`, `panel_status`, `panel_temp_raw`, `refresh_seq`), live verification on ZHA is pending.
 
+## Requesting support for another square ESL tag
+
+ZBee154 focuses strictly on **square 200x200 e-paper tags (1.54" or 1.60")** built on the **Telink TLSR8359 / TLSR8258 (or Hanshow HS9118)** SoC with 512 KB flash and 64 KB SRAM (BW, BWR, BWY, or BWRY). Rectangular displays (2.13", 2.66", 2.9", 4.2") and non-Telink tags (SoluM EFR32, ZBS243, nRF52, TI CC26xx) are outside the scope of this project.
+
+Because I do not own every regional model or hardware batch, adding a new 200x200 TLSR8359 tag is fastest and most reliable when you can provide the hardware details upfront. Before opening a GitHub Issue, please check and include these four items:
+
+1. **Exact model and board confirmation:** the label printed on the case/back, panel color type (BW, BWR, BWY, or BWRY), and a clear photo of the PCB showing the main IC (confirming `TLSR8359`, `TLSR8258`, or `HS9118`) and test pads.
+2. **Working `ATC_BLE_OEPL` or `ATC_TLSR_Paper` check:** please verify first whether `ATC_BLE_OEPL` (or `ATC_TLSR_Paper`) flashes and refreshes the screen on your tag, and mention which Device Type preset worked.
+3. **Exact GPIO pinout from `HW Config`:** open `ATC_BLE_OEPL_Image_Upload.html` in Chrome/Edge, connect over BLE, go to **HW Config -> Read Current Config**, and paste the text or screenshot of all fields (`Controller`, `Width/Height`, `Colors`, `Invert` flags, EPD `RESET/DC/BUSY/CS/CLK/MOSI/ENABLE/ENABLE1`, `LED R/G/B`, `NFC SDA/SCL/CS/IRQ`, and `ADC Pin`).
+4. **Testing on live hardware:** confirm that you have a wired programmer (such as the RP2040 bridge in [`docs/FLASHING.md`](docs/FLASHING.md) or a 3.3 V USB-UART adapter) and can flash a test `.bin` build to report back on pairing, screen refresh, LED alerts, NFC tap, and battery readout.
+
+**Factory flash dump (optional, very welcome):** if you already backed up the full 512 KB stock SPI flash (for example with `readback.py` from `hanshow-rp2040-programmer` or `TLSRPGM`), attaching it as a `.zip` alongside the flash JEDEC ID helps a lot with verifying EPD init commands, LUTs, scan direction, and upper-flash factory layout.
+
+With those details provided, adding a new 200x200 board target usually takes very little effort and avoids blind trial-and-error.
+
 ## Repository
 
 | Path | What |
