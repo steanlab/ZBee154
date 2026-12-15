@@ -4,7 +4,6 @@
 [![License](https://img.shields.io/github/license/steanlab/ZBee154)](LICENSE)
 ![Zigbee](https://img.shields.io/badge/Zigbee-3.0-EB0443?logo=zigbee&logoColor=white)
 ![Z2M](https://img.shields.io/badge/Zigbee2MQTT-verified-brightgreen)
-![ZHA](https://img.shields.io/badge/ZHA-quirk%20untested-yellow)
 ![Tags](https://img.shields.io/badge/Hanshow-1.54%22%20%2F%201.60%22%20200x200-lightgrey)
 ![SoC](https://img.shields.io/badge/SoC-Telink%20TLSR8359-orange)
 
