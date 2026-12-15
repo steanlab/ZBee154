@@ -1,5 +1,13 @@
 # ZBee154
 
+[![Release](https://img.shields.io/github/v/release/steanlab/ZBee154)](https://github.com/steanlab/ZBee154/releases)
+[![License](https://img.shields.io/github/license/steanlab/ZBee154)](LICENSE)
+![Zigbee](https://img.shields.io/badge/Zigbee-3.0-EB0443?logo=zigbee&logoColor=white)
+![Z2M](https://img.shields.io/badge/Zigbee2MQTT-verified-brightgreen)
+![ZHA](https://img.shields.io/badge/ZHA-quirk%20untested-yellow)
+![Tags](https://img.shields.io/badge/Hanshow-1.54%22%20%2F%201.60%22%20200x200-lightgrey)
+![SoC](https://img.shields.io/badge/SoC-Telink%20TLSR8359-orange)
+
 Native **Zigbee 3.0** End Device firmware for **Hanshow** 1.54" and 1.60" (`200x200`, Telink `TLSR8359`) e-paper electronic shelf labels, a Zigbee port of [badge154](https://github.com/steanlab/badge154).
 
 > **Project links & ZBee family:** [Hackaday.io](https://hackaday.io/project/207483-zbee154) | [Hackster News](https://www.hackster.io/news/the-price-is-right-for-these-zigbee-displays-355e16c6c3db) | [GitHub Releases](https://github.com/steanlab/ZBee154/releases) | [ZBee213 (2.13" Stellar)](https://github.com/steanlab/ZBee213) | [ZBEE437 (4.37" Nebular)](https://github.com/steanlab/ZBEE437)
