@@ -112,6 +112,13 @@ If you have already backed up the full 512 KB stock SPI flash (for example using
 | [`ha/`](ha/) | Home Assistant Blueprints (`zbee154_sensor.yaml`, `zbee154_alert.yaml`, `zbee154_nfc_actions.yaml`) |
 | [`ota_index.json`](ota_index.json) | Zigbee2MQTT custom OTA index |
 
+## Press & Media
+
+| Publication / Platform | Article / Page | Date |
+|---|---|---|
+| **MechaNoticias** | [ZBee154 convierte etiquetas de precio e-paper en pantallas Zigbee](https://noticias.mechatronicstore.cl/robotica/zbee154-convierte-etiquetas-de-precio-e-paper-en-pantallas-zigbee) | Dec 2026 |
+| **koennig.de** | [ZBee154: Alte Preisschilder als Zigbee-Anzeige – mit Grenzen](https://koennig.de/zbee154-alte-preisschilder-als-zigbee-anzeige-mit-grenzen/) | Dec 2026 |
+
 ## Credits and licence
 
 MIT licence, see [`LICENSE`](LICENSE). Firmware builds on pvvx's [ZigbeeTLc](https://github.com/pvvx/ZigbeeTLc). Hardware notes originate from [badge154](https://github.com/steanlab/badge154) (same author). Third-party licences and provenance: [`NOTICE.md`](NOTICE.md).
