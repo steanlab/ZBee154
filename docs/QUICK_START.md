@@ -29,6 +29,14 @@ Pre-flashed **Hanshow 1.54" / 1.60" (`200×200`) E-Paper Tag** running **ZBee154
 * **Styling:** 24 built-in icons (e.g. `[thermometer] 72°F` or `mdi:thermometer`), `invert` (dark theme), `0° / 90° / 180° / 270°` rotation, and `normal` / `yellow` / `red` accents *(3-color BWR models map `yellow` to `red`)*.
 * **OTA Updates:** Supported wirelessly via Zigbee2MQTT OTA.
 
+## 4. Unpairing / Moving to Another Network
+
+The tag has **no physical reset button**, so it **must be unpaired from its current coordinator before moving it to another network or handing it to someone else**:
+
+1. In Zigbee2MQTT (or ZHA), choose **Remove** for the device — **do NOT check Force remove**, otherwise the tag will stay bound to the old network.
+2. Immediately **tap the tag with an NFC-enabled phone** to wake it up so it receives the Zigbee `Leave` command and resets back to factory-new pairing mode.
+3. Before storing or shipping the tag, **remove the battery or insert an insulator tab** so it does not drain searching for the old coordinator.
+
 ## Important — Battery & Care
 
 * Powered by a **non-rechargeable** `3.0 V` primary lithium battery. **DO NOT RECHARGE.**
