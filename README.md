@@ -12,9 +12,7 @@ Standalone **Zigbee 3.0** custom firmware for surplus **Hanshow 1.54" / 1.60"** 
 
 > **Project pages:** [Hackaday.io](https://hackaday.io/project/205756-zbee154-zigbee-firmware-for-hanshow-154-esl-tags) | [Hackster News](https://www.hackster.io/news/siarhei-besarab-s-zbee154-custom-firmware-turns-hanshow-electronic-shelf-labels-into-zigbee-displays-04f3fc3b3800) | [Releases & OTA](https://github.com/steanlab/ZBee154/releases)
 
-<p align="center">
-  <img src="docs/images/zbee154_demo.jpg" alt="Hanshow Nebular 154Q-N running ZBee154 firmware" width="520">
-</p>
+<img src="docs/images/zbee154_demo.jpg" alt="Hanshow Nebulaer 1.54&quot; tag running ZBee154 Zigbee 3.0 firmware" width="100%">
 
 ## ZBee Firmware Family
 
