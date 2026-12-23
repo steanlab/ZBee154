@@ -163,10 +163,11 @@ Ready-to-use automation blueprints are included in [`ha/`](ha/) (sensor displays
 
 | Document | Contents |
 | :--- | :--- |
-| [Hardware & Pinouts](docs/HARDWARE.md) | Pinouts, SWire pads, power & battery sense, `ST25DV` NFC, LEDs, flash map |
-| [Flashing & Backup](docs/FLASHING.md) | RP2040 bridge setup, backup verification, safe flashing, OTA updates |
+| [Quick Start Guide](docs/QUICKSTART.md) | Printable quick start: pairing, NFC tap / 5-tap reset, layouts, unpairing |
+| [Hardware & Pinouts](docs/HARDWARE.md) | Pinouts, SWire pads, power & battery sense, `FM11NT083V` NFC, LEDs, flash map |
+| [Flashing & Backup](docs/FLASHING.md) | RP2040-Zero bridge setup, backup verification, safe flashing, OTA updates |
 | [Cluster `0xFC00` Protocol](docs/PROTOCOL.md) | ZCL cluster `0xFC00` attributes, layouts, icons, fonts, rotation, NFC tap |
-| [Recovery & Troubleshooting](docs/RECOVERY.md) | `PA7 / SWS` lock-out recovery and common troubleshooting |
+| [Recovery & Troubleshooting](docs/RECOVERY.md) | Deep-sleep & `0xEB6013` flash unlock recovery (`unlock_wipe.py`) |
 | [Firmware Build Guide](firmware/README.md) | Building `.bin` and `.zigbee` OTA images from source with `TLSR` SDK |
 | [Flashing Tools](tools/flash_zbee.py) | RP2040 flasher (`tools/flash_zbee.py`) and lock-out helper (`tools/unlock_wipe.py`) |
 | [Z2M Converter](z2m/zbee154.mjs) | Zigbee2MQTT external converter |
@@ -181,7 +182,7 @@ Ready-to-use automation blueprints are included in [`ha/`](ha/) (sensor displays
   * `zha/quirk_zbee154.py` (`uint8` wire fix in `v0.3.6`) awaits live ZHA verification.
 * **Requesting support for another square ESL tag:**
   If you have another Hanshow `1.54"` / `1.60"` tag based on a Telink `TLSR8359` / `TLSR825x` SoC, open an Issue with a clear photo of the back label, a sharp photo of both sides of the PCB, and — if possible — a flash dump or SPI trace.
-  For other panel sizes in the family, see **[ZBee213](https://github.com/steanlab/ZBee213)** (`2.13"`), **[ZBee420](https://github.com/steanlab/ZBee420)** (`4.20"`), and **[ZBee437](https://github.com/steanlab/ZBee437)** (`4.37"`). Non-Telink tags (e.g. `CC26xx`, `nRF52`) are outside the scope of this project.
+  For other panel sizes in the family, see **[ZBee213](https://github.com/steanlab/ZBee213)** (`2.13"`), **[ZBee350](https://github.com/steanlab/ZBee350)** (`3.50"`), **[ZBee420](https://github.com/steanlab/ZBee420)** (`4.20"`), and **[ZBee437](https://github.com/steanlab/ZBee437)** (`4.37"`). Non-Telink tags (e.g. `CC26xx`, `nRF52`) are outside the scope of this project.
 
 ## Press & Media
 
