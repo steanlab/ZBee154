@@ -8,7 +8,7 @@ const PANEL_CLUSTER = 'manuSpecificZBee154Panel';
 const PANEL_KEYS = ['layout', 'icon', 'line1', 'line2', 'line3', 'line4', 'accent', 'notify_led', 'invert', 'rotation'];
 const LINE_KEYS = ['line1', 'line2', 'line3', 'line4'];
 const MAX_LINE_LEN = 36;
-const MAX_QR_LEN = 106;
+const MAX_QR_BYTES = 106;
 const MAX_ZCL_BYTES = 64;
 
 const accentByName = {normal: 0, yellow: 1, red: 2};
@@ -65,9 +65,45 @@ const normalizeText = (rawVal, maxChars) => {
     return Array.from(String(rawVal)).slice(0, maxChars).join('');
 };
 
+const truncateUtf8Bytes = (rawVal, maxBytes) => {
+    if (rawVal === null || rawVal === undefined) return '';
+    let out = '';
+    let used = 0;
+    for (const ch of String(rawVal)) {
+        const chBytes = Buffer.byteLength(ch, 'utf8');
+        if (used + chBytes > maxBytes) break;
+        out += ch;
+        used += chBytes;
+    }
+    return out;
+};
+
 const encodeChartPoints = (rawVal) => {
+    let nums = null;
     if (Array.isArray(rawVal)) {
-        const nums = rawVal.slice(0, 44).map((v) => Number(v)).filter((v) => Number.isFinite(v));
+        nums = rawVal.slice(0, 44).map((v) => Number(v)).filter((v) => Number.isFinite(v));
+    } else if (typeof rawVal === 'string') {
+        const trimmed = rawVal.trim();
+        if (trimmed.startsWith('[')) {
+            try {
+                const parsed = JSON.parse(trimmed);
+                if (Array.isArray(parsed)) {
+                    nums = parsed.slice(0, 44).map((v) => Number(v)).filter((v) => Number.isFinite(v));
+                }
+            } catch {
+                // Fall back to numeric delimiter parsing below
+            }
+        }
+        if (nums === null && /^[\s,;\d.+-]+$/.test(trimmed)) {
+            nums = trimmed
+                .split(/[\s,;]+/)
+                .filter((s) => s.length > 0)
+                .slice(0, 44)
+                .map((v) => Number(v))
+                .filter((v) => Number.isFinite(v));
+        }
+    }
+    if (nums !== null) {
         if (nums.length === 0) return '';
         const min = Math.min(...nums);
         const max = Math.max(...nums);
@@ -195,7 +231,7 @@ const tzLocal = {
                     payload.icon = num;
                     state.icon = iconByValue[num] ?? 'none';
                 } else if (k === 'line1' && activeLayout === 'qr') {
-                    const str = normalizeText(rawVal, MAX_QR_LEN);
+                    const str = truncateUtf8Bytes(rawVal, MAX_QR_BYTES);
                     payload.line1 = str;
                     state.line1 = str;
                 } else if (k === 'line4' && activeLayout === 'chart') {
@@ -318,7 +354,7 @@ const definition = {
         e.text('line1', ea.ALL).withDescription('classic: Line 1 | sensor: Big value (23.4°C) | alert: Banner title | qr: URL/Wi-Fi (<=106B) | chart: Title'),
         e.text('line2', ea.ALL).withDescription('classic: Line 2 | sensor: Header | alert: Body 1 | qr: Caption | chart: Big value'),
         e.text('line3', ea.ALL).withDescription('classic: Line 3 | sensor: Subtitle | alert: Body 2 | chart: Footer'),
-        e.text('line4', ea.ALL).withDescription('classic: Line 4 | sensor: Footer | alert: Body 3 | chart: Numeric array (auto-scaled)'),
+        e.text('line4', ea.ALL).withDescription('classic: Line 4 | sensor: Footer | alert: Body 3 | chart: Numeric array or comma-separated numbers'),
         e.enum('accent', ea.ALL, ['normal', 'yellow', 'red']).withDescription('Accent / text colour'),
         e.binary('invert', ea.ALL, true, false).withDescription('Dark theme'),
         e.enum('rotation', ea.ALL, Object.keys(rotationByName)).withDescription('Display rotation (degrees)'),

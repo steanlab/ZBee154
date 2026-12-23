@@ -4,7 +4,7 @@ import zigpy.types as t
 from zigpy.zcl import foundation
 from zigpy.zcl.foundation import BaseAttributeDefs, ZCLAttributeDef
 
-from zhaquirks.builder import QuirkBuilder
+from zhaquirks.builder import EntityPlatform, EntityType, QuirkBuilder
 from zhaquirks.clusters import CustomCluster
 
 
@@ -37,11 +37,13 @@ class ZBee154PanelStatus(t.enum8):
     BusyTimeout = 0x03
     QRError = 0x04
 
+
 class ZBee154PanelRotation(t.enum8):
     Rotate0 = 0x00
     Rotate90 = 0x01
     Rotate180 = 0x02
     Rotate270 = 0x03
+
 
 class ZBee154PanelCluster(CustomCluster):
     """Cluster 0xFC00: e-paper panel layouts, icons, text, accent, diagnostics, and LED notifications."""
@@ -64,17 +66,18 @@ class ZBee154PanelCluster(CustomCluster):
         line4 = ZCLAttributeDef(
             id=0x0003, type=t.CharacterString, access="rw", is_manufacturer_specific=False
         )
+        # Firmware registers these attributes as ZCL_DATA_TYPE_UINT8 (0x20), not enum8 (0x30)
         accent = ZCLAttributeDef(
-            id=0x0004, type=ZBee154PanelAccent, access="rw", is_manufacturer_specific=False
+            id=0x0004, type=t.uint8_t, access="rw", is_manufacturer_specific=False
         )
         panel_timeouts = ZCLAttributeDef(
-            id=0x0005, type=t.uint8_t, access="r", is_manufacturer_specific=False
+            id=0x0005, type=t.uint8_t, access="rp", is_manufacturer_specific=False
         )
         notify_led = ZCLAttributeDef(
-            id=0x0006, type=ZBee154PanelLed, access="rw", is_manufacturer_specific=False
+            id=0x0006, type=t.uint8_t, access="rw", is_manufacturer_specific=False
         )
         panel_temp_raw = ZCLAttributeDef(
-            id=0x0007, type=t.uint16_t, access="r", is_manufacturer_specific=False
+            id=0x0007, type=t.uint16_t, access="rp", is_manufacturer_specific=False
         )
         invert = ZCLAttributeDef(
             id=0x0008, type=t.Bool, access="rw", is_manufacturer_specific=False
@@ -83,17 +86,18 @@ class ZBee154PanelCluster(CustomCluster):
             id=0x0009, type=t.uint16_t, access="rw", is_manufacturer_specific=False
         )
         layout = ZCLAttributeDef(
-            id=0x000A, type=ZBee154PanelLayout, access="rw", is_manufacturer_specific=False
+            id=0x000A, type=t.uint8_t, access="rw", is_manufacturer_specific=False
         )
         refresh_seq = ZCLAttributeDef(
-            id=0x000B, type=t.uint16_t, access="r", is_manufacturer_specific=False
+            id=0x000B, type=t.uint16_t, access="rp", is_manufacturer_specific=False
         )
         panel_status = ZCLAttributeDef(
-            id=0x000C, type=ZBee154PanelStatus, access="r", is_manufacturer_specific=False
+            id=0x000C, type=t.uint8_t, access="rp", is_manufacturer_specific=False
         )
         rotation = ZCLAttributeDef(
-            id=0x000D, type=ZBee154PanelRotation, access="rw", is_manufacturer_specific=False
+            id=0x000D, type=t.uint8_t, access="rw", is_manufacturer_specific=False
         )
+
 
 (
     QuirkBuilder("steanlab", "ZBee154")
@@ -147,10 +151,13 @@ class ZBee154PanelCluster(CustomCluster):
         translation_key="rotation",
         fallback_name="Rotation",
     )
-    .sensor(
+    .enum(
         "panel_status",
+        ZBee154PanelStatus,
         cluster_id=ZBee154PanelCluster.cluster_id,
         endpoint_id=1,
+        entity_platform=EntityPlatform.SENSOR,
+        entity_type=EntityType.DIAGNOSTIC,
         translation_key="panel_status",
         fallback_name="Panel status",
     )
@@ -158,6 +165,7 @@ class ZBee154PanelCluster(CustomCluster):
         "panel_timeouts",
         cluster_id=ZBee154PanelCluster.cluster_id,
         endpoint_id=1,
+        entity_type=EntityType.DIAGNOSTIC,
         translation_key="panel_timeouts",
         fallback_name="Panel timeouts",
     )
@@ -165,6 +173,7 @@ class ZBee154PanelCluster(CustomCluster):
         "panel_temp_raw",
         cluster_id=ZBee154PanelCluster.cluster_id,
         endpoint_id=1,
+        entity_type=EntityType.DIAGNOSTIC,
         translation_key="panel_temp_raw",
         fallback_name="Panel temp raw",
     )
@@ -172,6 +181,7 @@ class ZBee154PanelCluster(CustomCluster):
         "refresh_seq",
         cluster_id=ZBee154PanelCluster.cluster_id,
         endpoint_id=1,
+        entity_type=EntityType.DIAGNOSTIC,
         translation_key="refresh_seq",
         fallback_name="Refresh seq",
     )

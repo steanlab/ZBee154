@@ -52,7 +52,7 @@ If you only have a bare Raspberry Pi Pico running standard MicroPython (no resis
 
 #### Script (`unlock_wipe.py`)
 
-Run via Thonny or `mpremote` on a Pico flashed with MicroPython:
+Download [`tools/unlock_wipe.py`](../tools/unlock_wipe.py) (or copy the script below) and run it via Thonny or `mpremote` on a Pico flashed with MicroPython:
 
 ```python
 from machine import Pin, UART
@@ -115,7 +115,10 @@ def unlock_and_wipe(baud):
     for addr in (0x000000, 0x020000, 0x040000):
         spi_cmd(uart, b'\x06')     # WREN
         spi_cmd(uart, bytes([0x20, (addr >> 16) & 0xff, (addr >> 8) & 0xff, addr & 0xff]))
-        time.sleep_ms(400)
+        time.sleep_ms(450)
+
+    uart.deinit()
+    Pin(0, Pin.IN)                 # Release TX (Hi-Z) to avoid parasitic powering via SWS
 
 unlock_and_wipe(921600)
 unlock_and_wipe(460800)

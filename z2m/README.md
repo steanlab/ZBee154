@@ -1,13 +1,15 @@
 # zigbee2mqtt external converter
 
+> **Native support:** `ZBee154` has been merged into `zigbee-herdsman-converters` (`26.145.0+`). Once your Zigbee2MQTT installation includes native support, remove any previous `external_converters/zbee154.mjs` file and restart Zigbee2MQTT. Use `zbee154.mjs` only on older Zigbee2MQTT 2.x releases.
+
 `zbee154.mjs` adds ZBee154 support to zigbee2mqtt using `modernExtend` (`battery()`, `identify()`, `commandsOnOff({commands: ['toggle'], bind: true})`, and `deviceAddCustomCluster('manuSpecificZBee154Panel', ...)` for cluster `0xFC00`, see [`../docs/PROTOCOL.md`](../docs/PROTOCOL.md)).
 
-All writes and reads are queued automatically by `zigbee-herdsman` until the tag's next `CheckIn` or NFC tap, and oversized multi-line payloads are automatically chunked (`<= 64` ZCL bytes) so they never hit APS fragmentation limits.
+All writes and reads are queued automatically by `zigbee-herdsman` until the tag's next `CheckIn` or NFC tap, and multi-attribute updates are automatically split across `<= 64` ZCL-byte chunks where possible (single attributes larger than ~74 bytes, such as long QR payloads up to 106 UTF-8 bytes or 36-character multi-byte lines, still rely on Zigbee APS fragmentation).
 
 Exposed fields and actions:
 - `layout`: `classic` / `sensor` / `alert` / `qr` / `chart`
 - `icon`: `none` and 24 built-in icons (supports `mdi:` names in JSON payloads, e.g. `mdi:door-open`)
-- `line1`–`line4`: UTF-8 text up to 36 characters per line with word-wrap (or up to 106 bytes for `qr`, or numeric array for `chart`)
+- `line1`–`line4`: UTF-8 text up to 36 characters per line with word-wrap (or up to 106 UTF-8 bytes for `qr`, or JSON/comma-separated numbers for `chart`)
 - `accent`: `normal` / `yellow` / `red`
 - `invert`: `true` / `false` (dark mode)
 - `notify_led`: `off` / `red` / `green` / `blue` / `yellow` (5 s battery-friendly pulse-blink, auto-stops)
@@ -19,7 +21,7 @@ Exposed fields and actions:
 
 **Verified on live Zigbee2MQTT 2.14.3 and Home Assistant.**
 
-## Installing
+## Installing (older Zigbee2MQTT 2.x without native support)
 
 1. Copy `zbee154.mjs` into zigbee2mqtt's `external_converters` folder (default: `data/external_converters/` next to `configuration.yaml`).
 2. In `configuration.yaml`, enable external JS converters (required in zigbee2mqtt 2.11.0+):

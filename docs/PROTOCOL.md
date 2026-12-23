@@ -27,7 +27,7 @@ Display layouts, icons, QR/chart rendering, LED alerts, and diagnostics live in 
 | `0x0004` | Accent | `UINT8` (`0x20`) | R / W | `0` normal / `1` yellow / `2` red (on 3-colour BWR panels such as Stellar Pro-154R and Nebular 154R-N, `yellow` falls back to `red`) |
 | `0x0005` | Panel timeouts | `UINT8` (`0x20`) | R, Reportable | `0`–`255`. BUSY waits that timed out (`> 45 s` refresh or `> 400 ms` init). `0` on a healthy panel |
 | `0x0006` | Notify LED | `UINT8` (`0x20`) | R / W | `0` off / `1` red / `2` green / `3` blue / `4` yellow (5 s pulse-blink, 60 ms/440 ms, resets to `0` on start) |
-| `0x0007` | Panel temp raw | `UINT16` (`0x21`) | R, Reportable | Raw 16-bit panel controller temp (`CMD 0x40` / `0x1B`, `(b0 << 8) \| b1`; e.g. `0x1800` / `6144` = `24.0 °C`) |
+| `0x0007` | Panel temp raw | `UINT16` (`0x21`) | R, Reportable | Raw 16-bit signed panel controller temp (`CMD 0x40` / `0x1B`, `(b0 << 8) \| b1`; divide signed int16 by `256.0` for `°C`, e.g. `0x1800` / `6144` = `24.0 °C`) |
 | `0x0008` | Invert | `BOOLEAN` (`0x10`) | R / W | `0` white background / `1` black background (dark theme) |
 | `0x0009` | Icon | `UINT16` (`0x21`) | R / W | `0` none, `1`–`24` built-in 16×16 pixel-art icons (rendered 2× as 32×32) |
 | `0x000A` | Layout | `UINT8` (`0x20`) | R / W | `0` classic, `1` sensor, `2` alert, `3` qr, `4` chart |
@@ -39,10 +39,10 @@ Display layouts, icons, QR/chart rendering, LED alerts, and diagnostics live in 
 ### Layouts (`0x000A`)
 
 - **`0` (`classic`)**: 4 lines (`line1`–`line4`, up to 36 chars/line with automatic word-wrap).
-- **`1` (`sensor`)**: top `32×32` `icon` + `line2` title, divider, large `line1` value (34 px bold digits), `line3` & `line4` subtitles.
+- **`1` (`sensor`)**: top `32×32` `icon` + `line2` title, divider, large `line1` value (31 px bold digits/units), `line3` & `line4` subtitles.
 - **`2` (`alert`)**: top coloured banner (`accent`) with `icon` + `line1` header, body text in `line2`–`line4`.
 - **`3` (`qr`)**: auto-generated QR code (Versions 1–5 EC-L, up to 106 UTF-8/ASCII bytes from `line1`) inside a white quiet zone + `line2` caption below.
-- **`4` (`chart`)**: `line1` title, `line2` large current value, bar/sparkline plot from `line4` (up to 44 points), `line3` footer.
+- **`4` (`chart`)**: single-line `line1` title, `line2` large current value, bar/sparkline plot from `line4` (1–44 points), single-line `line3` footer.
 
 ### Built-in Icons (`0x0009`)
 
@@ -55,11 +55,12 @@ All text layouts decode UTF-8 (`1–3` bytes per glyph) using proportional **Dej
 - Russian, Ukrainian, Belarusian Cyrillic (`А–Я`, `а–я`, `Ёё`, `Ґґ`, `Єє`, `Іі`, `Її`, `Ўў`, `’`)
 - Polish (`Ąą Ćć Ęę Łł Ńń Óó Śś Źź Żż`), Lithuanian (`Čč Ėė Įį Šš Ųų Ūū Žž`), and German/French basics (`Ää Öö Üü ß Éé Èè Àà Çç`)
 - UI symbols: `° № ± × € £ ₴ ₽ ↑ ↓ ← → ✓ ✕ • « » – — …`
+- Large value font (`34 px` bold, used in `sensor` `line1` and `chart` `line2`): `0-9 . , : - + / % ° C F V W A k h m ± $ € £ l x p H z d B` (inputs containing other characters fall back cleanly to `14 px` bold).
 
 ### Write behaviour, power safety & NV persistence
 
 - Writing `0x0000`–`0x0004`, `0x0008`–`0x000A`, or `0x000D` triggers a **1-second debounce** (`panel_redraw_at`) before refreshing, coalescing multi-packet writes into one e-paper refresh.
-- Before driving the panel charge pump, firmware checks `measured_battery.mv` (`PB3` VBAT ADC) and skips refresh if `< 2550 mV` (`panel_status = 2`) to prevent brownout bootloops.
+- Before driving the panel charge pump (both on boot splash and ZCL updates), firmware checks `measured_battery.mv` (`PB3` VBAT ADC) and skips refresh if `< 2550 mV` (`panel_status = 2`) to prevent brownout bootloops.
 - Panel state (`line1`–`line4` up to 108 UTF-8 bytes/line, `accent`, `invert`, `layout`, `rotation`, `icon`) is saved to NV flash (`NV_MAGIC = 0x5A35`) and restored on cold boot without forcing a redundant e-paper redraw.
 - `PA7` (`LED_BLUE` / `SWS`) stays in `AS_SWIRE` mode with 1 MΩ pull-up during boot recovery (`500 ms`) and idle/sleep, switching to `AS_GPIO` only while blinking blue.
 - Identical screen payloads are deduplicated via an FNV-1a content hash so redundant Home Assistant updates skip both NV flash writes and EPD refreshes.

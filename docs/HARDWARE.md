@@ -20,8 +20,8 @@ Hardware specifications for the Hanshow 1.54" and 1.60" TLSR8359 tag family supp
 | SoC | Telink TLSR8359 (TLSR8258 family, 24 MHz XTAL, 512 KB internal SPI flash). Verified (badge154 / ZBee154 tag) |
 | RAM | 64 KB SRAM. Deep-sleep retention keeps only the lower 32 KB. This build uses ~23 KB of it (verified (ZBee154 build): `TlsrMemInfo.py`'s own report, no overflow warning) |
 | Panel (Nebular 154 BWRY) | 1.54", 200x200, four colours (black, white, yellow, red), "JD"-family controller, full refresh about 25 s. Verified (badge154 / ZBee154 tag) |
-| Panel (Stellar Pro-154R-N-E4HW) | 1.54", 200x200, three colours (black, white, red), SSD1680 controller, BUSY active-high. Verified (ZBee154 tag) |
-| Panel (Nebular 154R-N BWR) | 1.54", 200x200, three colours (black, white, red), SSD1675/SSD1680 controller, BUSY active-high. Pinout verified via OEPL / Type 18 |
+| Panel (Stellar Pro-154R-N-E4HW) | 1.54", 200x200, three colours (black, white, red), SSD1681 / 200-px SSD1680-compatible controller (`0x44 = 0x18`), BUSY active-high. Verified (ZBee154 tag) |
+| Panel (Nebular 154R-N BWR) | 1.54", 200x200, three colours (black, white, red), SSD1675/SSD1680/SSD1681-family controller, BUSY active-high (note: original SSD1675 silicon without `0x18`/`0x1B` internal temp commands is unverified). Pinout verified via OEPL / Type 18 |
 | Panel (Polaris Pro-160SQ-NP) | 1.60" square (`183 DPI`), 200x200, four colours (black, white, yellow, red), "JD"-family controller, BUSY active-low, full refresh about 25 s. Verified (ZBee154 tag) |
 | NFC | FM11NT083V on I2C (`0xAE` 8-bit / `0x57` 7-bit). Tap detection verified (ZBee154 tag) |
 | LED | One RGB LED, three pins, active low. Verified (badge154 / ZBee154 tag) |
@@ -59,7 +59,7 @@ Applies to **Nebular-154Q-N**, **Nebular-Plus-154Q-N**, **Nebular-Pro-154Q-N** (
 |---|---|---|
 | Panel RESET | PD4 | Active-low reset pulse |
 | Panel DC | PD7 | `0` = command, `1` = data |
-| Panel BUSY | PA1 | **Active-high** for SSD1675/1680: `1` = busy, `0` = idle |
+| Panel BUSY | PA1 | **Active-high** for SSD1675/1680/1681: `1` = busy, `0` = idle |
 | Panel CS | PB4 | Active-low |
 | Panel CLK | PB5 | Software SPI (bit-banged Mode 0), MSB first |
 | Panel MOSI | PB6 | Also switched to input for temperature read after command `0x1B` |
@@ -80,8 +80,13 @@ No physical button exists on these tags. `BUTTON1` is defined to an unused pin (
 Complete hardware specification for implementing standalone firmware for **Hanshow Polaris Pro-160SQ-NP**:
 
 - **SPI Flash Layout & Protection (512 KB, `0x000000`–`0x07FFFF`)**:
-  - `0x000000`–`0x03FFFF`: Firmware/bootloader region (256 KB; TLSR8359 Boot ROM scans for `KNLT` at `0x00000`, `0x20000`, `0x40000`).
-  - `0x040000`–`0x07FFFF`: Upper flash (OTA staging and factory calibration/panel configuration/MAC data in `0x06D000`–`0x07FFFF`; preserve this region and never run full chip erase `0x60`).
+  - `0x000000`–`0x033FFF`: Primary firmware slot (`208 KB`; TLSR8359 Boot ROM scans for `KNLT` at `0x00000`, `0x20000`, `0x40000`).
+  - `0x034000`–`0x03FFFF`: Zigbee `NV_1`.
+  - `0x040000`–`0x075FFF`: Zigbee OTA staging (`0x040000+`).
+  - `0x076000`–`0x077FFF`: Zigbee MAC / `F_Cfg`.
+  - `0x07A000`–`0x07BFFF`: `NV_MODULE_APP` (saved ZBee154 panel state).
+  - `0x07E000`–`0x07FFFF`: Factory panel configuration & calibration — preserve this region and **never** run full chip erase (`0x60`).
+  - `0x078000`–`0x07FFFF`: Factory calibration, panel configuration (`0x07E000`), and RF crystal trim (`0x07F000`) — preserve this region and **never** run full chip erase (`0x60`).
   - **Flash lock / flashing behaviour**: Units ship with SPI flash chips (such as `0xEB6013`) that can stay in Deep Power-Down on reset/halt and have 16-bit `SR1+SR2` (`0x407C`, `CMP` + `BP`) write protection enabled. Programmers must issue `0xAB` (Release from Deep Power-Down), clear both SR1 (`0x01`) and SR2 (`0x31` / 16-bit `0x01 0x00 0x00`), and verify status readback (`(sr & 0x407C) == 0`). See `RECOVERY.md`.
 - **EPD Controller & Pixel Format**:
   - Display: 1.60" square (`183 DPI`), `200 × 200` pixels, "JD"-family 4-colour BWRY controller, Mode 0 software SPI (`CPOL=0, CPHA=0`, MSB first), `CS` (`PD2`) pulsed per byte.
@@ -107,8 +112,8 @@ Complete hardware specification for implementing standalone firmware for **Hansh
 
 ## What is different from badge154 (the BLE firmware)
 
-- **SDK and HAL**: badge154 is built against the Telink BLE SDK (`ble_cfg.h`, `gpio_write`/`gpio_read` of that SDK). ZBee154 is built against pvvx/ZigbeeTLc, a different SDK with its own HAL of the same name (`gpio_write`/`gpio_read`) but a different timebase helper (`clock_time()` + `CLOCK_16M_SYS_TIMER_CLK_1MS` instead of badge154's `get_time()`). The panel driver, NFC driver and LED driver here are re-implementations against this HAL, not a straight port of badge154's `.c` files, even though the hardware-level command sequences are the same ones badge154 verified.
+- **SDK and HAL**: badge154 is built against the Telink BLE SDK (`ble_cfg.h`, `gpio_write`/`gpio_read` of that SDK). ZBee154 is built against pvvx/ZigbeeTLc, a different SDK with its own HAL of the same name (`gpio_write`/`gpio_read`) but a different timebase helper (`clock_time()` + `CLOCK_16M_SYS_TIMER_CLK_1MS` instead of badge154's `get_time()`). The panel driver, NFC driver and LED driver here are re-implementations against this HAL, not a straight port of badge154's `.c` files, even though the hardware-level sequences are the same ones badge154 verified.
 - **No slideshow, no flash-stored images, no Bluetooth protocol.** The panel shows layouts and text written by the Zigbee coordinator (Home Assistant, zigbee2mqtt, ...) through the custom cluster described in `PROTOCOL.md`, not a slide uploaded over BLE.
 - **Standard clusters do the rest.** Battery, identify and OTA use this SDK's existing standard ZCL clusters.
 - **Temperature Measurement cluster: not implemented.** This SDK has no calibrated chip-temperature reading function, only a raw ADC channel (`tempsensor_p`/`tempsensor_n`). Rather than publish an uncalibrated number as a real measurement, this is left out; panel controller temperature is exposed diagnostically in `0xFC00` (`panel_temp_raw`).
-- **NFC tap action.** A tap (`nfc_zbee154_tap_take()`, polled from `app_task()`) triggers a 30 s fast-poll burst, a Poll Control check-in, and sends an outgoing Zigbee `On/Off` `Toggle` command (`0x0006`) if joined (or `app_rejoinNow()` if the parent was lost), accompanied by a crisp double blue LED flash (`led_zbee154_pulse2()`).
+- **NFC tap action (`v0.3.6+`).** When `factory-new`, a tap flashes **yellow** twice and restarts Zigbee pairing (`sensorDevice_bdbNetworkSteerStart`). When paired, taps `1–2` flash **green** twice and send `Toggle` (`0x0006`) + 30 s fast-poll (or `app_rejoinNow()` if disconnected); taps `3–4` within 25 s warn **yellow**; the **5th tap** flashes **red** (`400 ms`), resets Zigbee and panel NV (`tl_bdbReset2FN()` + `nv_resetModule(NV_MODULE_APP)`), and reboots to `Waiting...`.

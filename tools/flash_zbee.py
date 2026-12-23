@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Flash ZBee154 firmware (.bin up to 256 KB) via hanshow-rp2040-programmer RP2040-Zero bridge."""
+"""Flash ZBee154 firmware (.bin up to 208 KB) via hanshow-rp2040-programmer RP2040-Zero bridge."""
 import argparse
 import hashlib
 import importlib.util
@@ -9,9 +9,15 @@ from pathlib import Path
 
 import serial
 import serial.tools.list_ports
-import usb.core
 
-MAX_FW_BYTES = 0x40000
+try:
+    import usb.core
+except ImportError as exc:
+    raise SystemExit("Missing pyusb dependency. Install with: pip install pyserial pyusb") from exc
+
+MAX_FW_BYTES = 0x34000
+KNLT_BOOT_SLOTS = (0x20000, 0x40000)
+NV_WIPE_RANGES = ((0x34000, 0x40000), (0x7A000, 0x7C000))
 
 
 def resolve_programmer_dir(explicit_dir):
@@ -48,11 +54,18 @@ def find_reader(prog_dir):
 
 
 def find_bridge(port_path):
-    resolved = str(Path(port_path).resolve())
-    matches = [
-        p for p in serial.tools.list_ports.comports()
-        if str(Path(p.device).resolve()) == resolved and p.vid == 0xcafe and p.pid == 0x4012
-    ]
+    if sys.platform == "win32":
+        target = port_path.strip().upper()
+        matches = [
+            p for p in serial.tools.list_ports.comports()
+            if p.device.strip().upper() == target and p.vid == 0xcafe and p.pid == 0x4012
+        ]
+    else:
+        resolved = str(Path(port_path).resolve())
+        matches = [
+            p for p in serial.tools.list_ports.comports()
+            if str(Path(p.device).resolve()) == resolved and p.vid == 0xcafe and p.pid == 0x4012
+        ]
     if len(matches) != 1:
         raise RuntimeError(f"Expected 1 RP2040-Zero bridge for {port_path}, found {len(matches)}")
     sn = matches[0].serial_number
@@ -68,6 +81,8 @@ def main():
     ap.add_argument("-b", "--baud", type=int, default=921600)
     ap.add_argument("-t", "--tact", type=int, default=5000, help="SWire activation window in ms")
     ap.add_argument("--programmer-dir", type=Path, default=None, help="Path to hanshow-rp2040-programmer checkout")
+    ap.add_argument("--wipe-nv", action="store_true", help="Erase Zigbee NV_1 (0x34000..0x3FFFF) and NV_MODULE_APP (0x7A000..0x7BFFF) for a clean factory-new flash")
+    ap.add_argument("--no-wipe-knlt", action="store_true", help="Do not erase stale KNLT headers at 0x20000/0x40000")
     ap.add_argument("--run", action="store_true", help="Reset CPU after verified write")
     ap.add_argument("firmware", type=Path, help="Path to ZBee154-*.bin")
     args = ap.parse_args()
@@ -78,6 +93,11 @@ def main():
 
     import benchmark_readback as bench
     from flash_backend import Flash, PAGE, SECTOR
+
+    def is_allowed_nv_erase(opcode, addr):
+        if opcode != 0x20 or not args.wipe_nv:
+            return False
+        return any(lo <= addr < hi and (addr % SECTOR) == 0 for lo, hi in NV_WIPE_RANGES)
 
     class ZBeeFlash(Flash):
         def spi(self, command, count=0):
@@ -93,8 +113,9 @@ def main():
                         raise PermissionError("Unlocked session required")
                     addr = int.from_bytes(command[1:4], "big")
                     size = SECTOR if opcode == 0x20 else (len(command) - 4)
-                    if addr + size > MAX_FW_BYTES:
-                        raise ValueError(f"Write at 0x{addr:06x} exceeds 256 KB firmware limit")
+                    is_knlt_slot_erase = (opcode == 0x20 and addr in KNLT_BOOT_SLOTS)
+                    if not is_knlt_slot_erase and not is_allowed_nv_erase(opcode, addr) and addr + size > MAX_FW_BYTES:
+                        raise ValueError(f"Write at 0x{addr:06x} exceeds 208 KB firmware/NV_1 boundary")
             try:
                 self.checked(0xb3, [0x80])
                 self.checked(0x0d, [0])
@@ -147,6 +168,23 @@ def main():
                 raise RuntimeError(f"Verify mismatch at 0x{offset:06x}")
             return True
 
+        def wipe_stale_knlt_slot(self, offset):
+            hdr = self.spi([3, offset >> 16, (offset >> 8) & 0xff, offset & 0xff], 16)
+            if len(hdr) >= 12 and hdr[8:12] == b"KNLT":
+                self.spi([6])
+                self.spi([0x20, offset >> 16, (offset >> 8) & 0xff, offset & 0xff])
+                self.ready()
+                return True
+            return False
+
+        def erase_sector_if_non_ff(self, offset):
+            if self.read_sector(offset) != b"\xff" * SECTOR:
+                self.spi([6])
+                self.spi([0x20, offset >> 16, (offset >> 8) & 0xff, offset & 0xff])
+                self.ready()
+                return True
+            return False
+
     raw = args.firmware.read_bytes()
     if len(raw) == 0 or len(raw) > MAX_FW_BYTES:
         raise SystemExit(f"Invalid firmware size: {len(raw)} bytes (max {MAX_FW_BYTES})")
@@ -180,6 +218,19 @@ def main():
         jedec = flash.spi([0x9f], 3)
         st_before, st_unlocked = flash.unlock_any()
         print(f"JEDEC={jedec.hex()} status: 0x{st_before:04x} -> 0x{st_unlocked:04x}")
+
+        if not args.no_wipe_knlt:
+            for slot in KNLT_BOOT_SLOTS:
+                if slot >= len(padded) and flash.wipe_stale_knlt_slot(slot):
+                    print(f"Cleared stale KNLT boot header at 0x{slot:05x}")
+
+        if args.wipe_nv:
+            erased_nv = 0
+            for lo, hi in NV_WIPE_RANGES:
+                for off in range(lo, hi, SECTOR):
+                    if flash.erase_sector_if_non_ff(off):
+                        erased_nv += 1
+            print(f"Wiped NV sectors (0x34000..0x3FFFF, 0x7A000..0x7BFFF): {erased_nv}")
 
         order = list(range(1, n_sectors)) + [0]
         written = 0
