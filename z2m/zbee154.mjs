@@ -7,9 +7,9 @@ import {battery, identify, deviceAddCustomCluster, commandsOnOff} from 'zigbee-h
 const PANEL_CLUSTER = 'manuSpecificZBee154Panel';
 const PANEL_KEYS = ['layout', 'icon', 'line1', 'line2', 'line3', 'line4', 'accent', 'notify_led', 'invert', 'rotation'];
 const LINE_KEYS = ['line1', 'line2', 'line3', 'line4'];
-const MAX_LINE_LEN = 36;
+const MAX_LINE_LEN = 108;
 const MAX_QR_BYTES = 106;
-const MAX_ZCL_BYTES = 64;
+const MAX_ZCL_BYTES = 48;
 
 const accentByName = {normal: 0, yellow: 1, red: 2};
 const accentByValue = {0: 'normal', 1: 'yellow', 2: 'red'};
@@ -239,12 +239,12 @@ const tzLocal = {
                     payload.line4 = str;
                     state.line4 = str;
                 } else {
-                    const str = normalizeText(rawVal, MAX_LINE_LEN);
+                    const limit = k === 'line1' ? MAX_QR_BYTES : MAX_LINE_LEN;
+                    const str = truncateUtf8Bytes(rawVal, limit);
                     payload[k] = str;
                     state[k] = str;
                 }
             }
-
             const chunks = [];
             let currentChunk = {};
             let currentBytes = 3;
