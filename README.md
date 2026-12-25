@@ -12,7 +12,7 @@ Standalone **Zigbee 3.0** custom firmware for surplus **Hanshow 1.54" / 1.60"** 
 
 > **Project pages:** [Hackaday.io](https://hackaday.io/project/205756-zbee154-zigbee-firmware-for-hanshow-154-esl-tags) | [Hackster News](https://www.hackster.io/news/siarhei-besarab-s-zbee154-custom-firmware-turns-hanshow-electronic-shelf-labels-into-zigbee-displays-04f3fc3b3800) | [Releases & OTA](https://github.com/steanlab/ZBee154/releases)
 
-<img src="docs/images/zbee154_demo.jpg" alt="Hanshow Nebulaer 1.54&quot; tag running ZBee154 Zigbee 3.0 firmware" width="100%">
+<img src="docs/images/zbee154_demo.jpg" alt="Hanshow Nebular 1.54&quot; tag running ZBee154 Zigbee 3.0 firmware" width="100%">
 
 ## ZBee Firmware Family
 
@@ -21,10 +21,10 @@ Part of the unified **ZBee** open-source Zigbee 3.0 firmware series for surplus 
 | Repository | Size | Resolution & Colors | SoC | Supported Tag Models | Protocol Engine |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **[ZBee154](https://github.com/steanlab/ZBee154)** *(this repo)* | 1.54" / 1.60" | `200×200` (BWRY / BWR) | `TLSR8359` | Nebular 154Q-N / Plus / Pro, Nebular 154R-N, Stellar Pro-154R-N, Polaris 160SQ-NP | `0xFC00` v1 (5 layouts, 24 icons) |
-| **[ZBee213](https://github.com/steanlab/ZBee213)** | 2.13" | `250×122` BWR / `212×104` BW | `TLSR8359` | Stellar Pro-213R-N, Stellar-M3N@ (`JD79656`/`SSD1680`/`UC`), Stellar-MFN@ | `0xFC00` v2 (7 layouts, `dashboard`, LZ4, 32 icons) |
-| **[ZBee350](https://github.com/steanlab/ZBee350)** | 3.50" | `480×232` (BWRY) | `TLSR8258` | Polaris Pro 350EQ-HN | `0xFC00` v2 (7 layouts, `dashboard`, LZ4, 32 icons) |
-| **[ZBee420](https://github.com/steanlab/ZBee420)** | 4.20" | `400×300` (BWR) | `TLSR825x` | Stellar-XL-3N@ E31PA *(reed switch)*, Stellar Pro 420R-N D5LW | `0xFC00` v2 (7 layouts, `dashboard`, LZ4, 32 icons) |
-| **[ZBee437](https://github.com/steanlab/ZBee437)** | 4.37" | `516×368` (BWRY) | `TLSR8258` | Nebular Pro 437Q-N | `0xFC00` v2 (7 layouts, `dashboard`, LZ4, 32 icons) |
+| **[ZBee213](https://github.com/steanlab/ZBee213)** | 2.13" / 2.30" | `250×122` BWR/BWRY / `212×104` BW | `TLSR8359` | Stellar Pro-213R-N, Stellar-M3N@ (`JD79656`/`SSD1680`/`UC`), Stellar-MFN@, Polaris Pro 230SQ-N | `0xFC00` v2 (7 layouts, `dashboard`, LZ4, 32 icons) |
+| **[ZBee350](https://github.com/steanlab/ZBee350)** | 3.50" | `480×232` (BWRY) | `TLSR8258` / `TLSR8359` | Polaris Pro 350EQ-HN (`HSEL40_03_50M_46`) | `0xFC00` v2 (7 layouts, `dashboard`, 20 KiB LZ4, 32 icons) |
+| **[ZBee420](https://github.com/steanlab/ZBee420)** | 4.20" | `400×300` (BWR) | `TLSR825x` / `TLSR8359` | Stellar-XL-3N@ E31PA *(reed switch)*, Stellar Pro 420R-N D5LW | `0xFC00` v2 (7 layouts, `dashboard`, 16 KiB LZ4, 32 icons) |
+| **[ZBee437](https://github.com/steanlab/ZBee437)** | 4.37" | `480×176` (BWRY) | `TLSR8258` | Nebular Pro 437Q-N | `0xFC00` v2 (7 layouts, `dashboard`, LZ4, 32 icons) |
 
 > **Hardware warning:** Flash memory layouts and SWire/UART unlock sequences differ between tag families. Always use the binary and flashing tool from the repository matching your exact hardware model.
 
@@ -63,7 +63,7 @@ Part of the unified **ZBee** open-source Zigbee 3.0 firmware series for surplus 
 
 ### Zigbee2MQTT (Recommended)
 
-> **Native support:** `ZBee154` is merged into `zigbee-herdsman-converters` (`26.145.0+`). If your Zigbee2MQTT release already includes built-in support, skip copying `zbee154.mjs` (and remove any previous copy from `external_converters/`).
+> **Native support:** `ZBee154` is merged into `zigbee-herdsman-converters` (`26.145.0+`, with non-ASCII and QR fixes in `26.146.0+` / [PR #14241](https://github.com/Koenkk/zigbee-herdsman-converters/pull/14241)). If your Zigbee2MQTT release already includes built-in support, skip copying `zbee154.mjs` (and remove any previous copy from `external_converters/`).
 
 1. For older Zigbee2MQTT 2.x releases, copy [`z2m/zbee154.mjs`](z2m/zbee154.mjs) into `data/external_converters/`.
 2. Enable external JS converters (if needed on Z2M 2.11+) and configure the OTA index in `configuration.yaml`:
