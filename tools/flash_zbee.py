@@ -185,9 +185,13 @@ def main():
                 return True
             return False
 
-    raw = args.firmware.read_bytes()
-    if len(raw) == 0 or len(raw) > MAX_FW_BYTES:
-        raise SystemExit(f"Invalid firmware size: {len(raw)} bytes (max {MAX_FW_BYTES})")
+        raw = args.firmware.read_bytes()
+            if len(raw) == 0 or len(raw) > MAX_FW_BYTES:
+                raise SystemExit(f"Invalid firmware size: {len(raw)} bytes (max {MAX_FW_BYTES})")
+            if len(raw) >= 4 and int.from_bytes(raw[0:4], "little") == 0x0BEEF11E:
+                raise SystemExit("This is an OTA .zigbee file (0x0BEEF11E). Pass the .bin file for wired flashing.")
+            if len(raw) < 16 or raw[8:12] != b"KNLT":
+                raise SystemExit("Not a valid Telink .bin firmware image (missing KNLT header at offset 0x08)")
 
     padded = raw + b"\xff" * ((SECTOR - len(raw) % SECTOR) % SECTOR)
     n_sectors = len(padded) // SECTOR

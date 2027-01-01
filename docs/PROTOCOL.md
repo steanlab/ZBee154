@@ -29,10 +29,10 @@ Display layouts, icons, QR/chart rendering, LED alerts, and diagnostics live in 
 | `0x0006` | Notify LED | `UINT8` (`0x20`) | R / W | `0` off / `1` red / `2` green / `3` blue / `4` yellow (5 s pulse-blink, 60 ms/440 ms, resets to `0` on start) |
 | `0x0007` | Panel temp raw | `UINT16` (`0x21`) | R, Reportable | Raw 16-bit signed panel controller temp (`CMD 0x40` / `0x1B`, `(b0 << 8) \| b1`; divide signed int16 by `256.0` for `°C`, e.g. `0x1800` / `6144` = `24.0 °C`) |
 | `0x0008` | Invert | `BOOLEAN` (`0x10`) | R / W | `0` white background / `1` black background (dark theme) |
-| `0x0009` | Icon | `UINT16` (`0x21`) | R / W | `0` none, `1`–`24` built-in 16×16 pixel-art icons (rendered 2× as 32×32) |
-| `0x000A` | Layout | `UINT8` (`0x20`) | R / W | `0` classic, `1` sensor, `2` alert, `3` qr, `4` chart |
+| `0x0009` | Icon | `UINT16` (`0x21`) | R / W | `0` none, `1`–`32` built-in 16×16 pixel-art icons (rendered 2× as 32×32) |
+| `0x000A` | Layout | `UINT8` (`0x20`) | R / W | `0` classic, `1` sensor, `2` alert, `3` qr, `4` chart, `5` custom (`ZBS1`) |
 | `0x000B` | Refresh seq | `UINT16` (`0x21`) | R, Reportable | Increments on every completed e-paper refresh (confirms physical display update) |
-| `0x000C` | Panel status | `UINT8` (`0x20`) | R, Reportable | `0` ok, `1` refreshing, `2` low_battery_skip, `3` busy_timeout, `4` qr_error |
+| `0x000C` | Panel status | `UINT8` (`0x20`) | R, Reportable | `0` ok, `1` refreshing, `2` low_battery_skip, `3` busy_timeout, `4` qr_error, `5` img_error |
 | `0x000D` | Rotation | `UINT8` (`0x20`) | R / W | `0` = 0°, `1` = 90° CW, `2` = 180°, `3` = 270° CW |
 | `0xFFFD` | Cluster Revision | `UINT16` (`0x21`) | R | Standard ZCL global attribute |
 
@@ -43,10 +43,22 @@ Display layouts, icons, QR/chart rendering, LED alerts, and diagnostics live in 
 - **`2` (`alert`)**: top coloured banner (`accent`) with `icon` + `line1` header, body text in `line2`–`line4`.
 - **`3` (`qr`)**: auto-generated QR code (Versions 1–5 EC-L, up to 106 UTF-8/ASCII bytes from `line1`) inside a white quiet zone + `line2` caption below.
 - **`4` (`chart`)**: single-line `line1` title, `line2` large current value, bar/sparkline plot from `line4` (1–44 points), single-line `line3` footer.
+- **`5` (`custom` / `ZBS1`)**: 1 to 4 sensor cards with icons, titles, current/min/max values, and up to 48-hour sparklines delivered via `custom_image` (`0x10..0x13`).
+
+### Compact Scene Format: `ZBS1` (`0x10..0x13`, Retention RAM `<= 512` B)
+
+`ZBee154` implements a lightweight `ZBS1`-only `custom_image` receiver (without LZ4 bitmaps) using cluster commands `0x10` (`CMD_IMG_BEGIN`: `[totalLen:u32 LE][crc32:u32 LE][format:u8]`, `8..512` B), `0x11` (`CMD_IMG_DATA`, <= 44 B chunks with 15 s fast-poll and sleep lock), `0x12` (`CMD_IMG_END`), and `0x13` (`CMD_IMG_ABORT`):
+
+    ZBS1,<count>,<hours>
+    <icon_id>|<title>|<cur>|<min>|<max>|<spark>
+    ...
+
+- `count` (`1..4`), `hours` (`1..48`), `icon_id` (`0..32`), `spark` (`1..48` points: `0..9` = `0..9`, `A..V`/`a..v` = `10..31`, `.` = gap). Optional leading `\n`/`\r` before `ZBS1,` is tolerated for Z2M `26.146`/`26.147` compatibility.
+- On `CMD_IMG_END`, firmware validates CRC32 + `ZBS1`, copies the `<= 512` B scene into deep-sleep retention RAM (`zbs1_ret`), switches `layout` to `5`, renders `1` card (`200x200` with 32×32 icon), `2` cards (`200x99` stacked), `3` cards, or `4` cards (`2x2` `99x99`) with all 4 rotations, `invert`, `accent`, and hash deduplication. `min`/`max` labels appear left of the sparkline when `gw >= 2 * spark_len` and `gh >= 2 * sm_h + 2`. Note: `ZBS1` is kept across deep sleep in retention RAM (not NV flash), so cold battery removal resets to the NV-saved text layout.
 
 ### Built-in Icons (`0x0009`)
 
-`0: none`, `1: thermometer`, `2: humidity`, `3: door_open`, `4: door_closed`, `5: window_open`, `6: lock`, `7: unlock`, `8: sun`, `9: cloud`, `10: rain`, `11: snow`, `12: trash`, `13: washer`, `14: water_drop`, `15: flame`, `16: wifi`, `17: battery_low`, `18: alert`, `19: check`, `20: cross`, `21: bell`, `22: lightbulb`, `23: plug`, `24: home`.
+`0: none`, `1: thermometer`, `2: humidity`, `3: door_open`, `4: door_closed`, `5: window_open`, `6: lock`, `7: unlock`, `8: sun`, `9: cloud`, `10: rain`, `11: snow`, `12: trash`, `13: washer`, `14: water_drop`, `15: flame`, `16: wifi`, `17: battery_low`, `18: alert`, `19: check`, `20: cross`, `21: bell`, `22: lightbulb`, `23: plug`, `24: home`, `25: battery_full`, `26: motion`, `27: garage`, `28: fan`, `29: air`, `30: moon`, `31: mail`, `32: energy`.
 
 ### Character Set (UTF-8)
 

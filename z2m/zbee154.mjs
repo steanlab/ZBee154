@@ -5,11 +5,13 @@ import {presets as e, access as ea} from 'zigbee-herdsman-converters/lib/exposes
 import {battery, identify, deviceAddCustomCluster, commandsOnOff} from 'zigbee-herdsman-converters/lib/modernExtend';
 
 const PANEL_CLUSTER = 'manuSpecificZBee154Panel';
-const PANEL_KEYS = ['layout', 'icon', 'line1', 'line2', 'line3', 'line4', 'accent', 'notify_led', 'invert', 'rotation'];
+const PANEL_KEYS = ['layout', 'icon', 'line1', 'line2', 'line3', 'line4', 'accent', 'notify_led', 'invert', 'rotation', 'custom_image'];
 const LINE_KEYS = ['line1', 'line2', 'line3', 'line4'];
 const MAX_LINE_LEN = 108;
 const MAX_QR_BYTES = 106;
 const MAX_ZCL_BYTES = 48;
+const MAX_IMG_BYTES = 512;
+const IMG_CHUNK_BYTES = 44;
 
 const accentByName = {normal: 0, yellow: 1, red: 2};
 const accentByValue = {0: 'normal', 1: 'yellow', 2: 'red'};
@@ -17,13 +19,13 @@ const accentByValue = {0: 'normal', 1: 'yellow', 2: 'red'};
 const ledByName = {off: 0, red: 1, green: 2, blue: 3, yellow: 4};
 const ledByValue = {0: 'off', 1: 'red', 2: 'green', 3: 'blue', 4: 'yellow'};
 
-const layoutByName = {classic: 0, sensor: 1, alert: 2, qr: 3, chart: 4};
-const layoutByValue = {0: 'classic', 1: 'sensor', 2: 'alert', 3: 'qr', 4: 'chart'};
+const layoutByName = {classic: 0, sensor: 1, alert: 2, qr: 3, chart: 4, custom: 5};
+const layoutByValue = {0: 'classic', 1: 'sensor', 2: 'alert', 3: 'qr', 4: 'chart', 5: 'custom'};
 
 const rotationByName = {'0': 0, '90': 1, '180': 2, '270': 3};
 const rotationByValue = {0: '0', 1: '90', 2: '180', 3: '270'};
 
-const statusByValue = {0: 'ok', 1: 'refreshing', 2: 'low_battery_skip', 3: 'busy_timeout', 4: 'qr_error'};
+const statusByValue = {0: 'ok', 1: 'refreshing', 2: 'low_battery_skip', 3: 'busy_timeout', 4: 'qr_error', 5: 'img_error'};
 
 const iconByName = {
     none: 0,
@@ -51,6 +53,14 @@ const iconByName = {
     lightbulb: 22,
     plug: 23,
     home: 24,
+    battery_full: 25,
+    motion: 26,
+    garage: 27,
+    fan: 28,
+    air: 29,
+    moon: 30,
+    mail: 31,
+    energy: 32,
 };
 const iconByValue = Object.fromEntries(Object.entries(iconByName).map(([k, v]) => [v, k]));
 
@@ -133,6 +143,48 @@ const estimateAttrBytes = (attrName, val) => {
         return 5;
     }
     return 4 + Buffer.byteLength(String(val), 'utf8');
+};
+
+const crc32 = (buf) => {
+    let crc = 0xffffffff;
+    for (const byte of buf) {
+        crc ^= byte;
+        for (let b = 0; b < 8; b++) {
+            crc = crc & 1 ? (crc >>> 1) ^ 0xedb88320 : crc >>> 1;
+        }
+    }
+    return (crc ^ 0xffffffff) >>> 0;
+};
+
+const parseCustomImage = (val) => {
+    let rawInput = val;
+    let format = 2;
+    if (typeof val === 'object' && val !== null && !Buffer.isBuffer(val) && !Array.isArray(val)) {
+        if (val.format !== undefined) {
+            format = Number(val.format);
+            if (format !== 1 && format !== 2) throw new Error(`Unsupported custom_image format ${format}`);
+        }
+        rawInput = val.data;
+    }
+    let bytes;
+    if (Buffer.isBuffer(rawInput)) bytes = rawInput;
+    else if (Array.isArray(rawInput)) bytes = Buffer.from(rawInput);
+    else if (typeof rawInput === 'string') bytes = Buffer.from(rawInput.trim(), 'base64');
+    else throw new Error('custom_image must contain base64 string or byte array');
+
+    if (bytes.length > 7 && bytes[0] === 0x5a && bytes[1] === 0x42 && (bytes[2] === 1 || bytes[2] === 2)) {
+        const expectedCrc = bytes.readUInt32LE(3);
+        const payload = bytes.subarray(7);
+        if (payload.length === 0 || payload.length > MAX_IMG_BYTES) {
+            throw new Error(`custom_image payload size ${payload.length} outside 1..${MAX_IMG_BYTES}`);
+        }
+        if (crc32(payload) !== expectedCrc) throw new Error('custom_image CRC32 mismatch');
+        return {bytes: payload, format: bytes[2]};
+    }
+    if (bytes.length === 0 || bytes.length > MAX_IMG_BYTES) {
+        throw new Error(`custom_image payload size ${bytes.length} outside 1..${MAX_IMG_BYTES}`);
+    }
+    return {bytes, format};
 };
 
 const fzLocal = {
@@ -234,6 +286,29 @@ const tzLocal = {
                     const str = truncateUtf8Bytes(rawVal, MAX_QR_BYTES);
                     payload.line1 = str;
                     state.line1 = str;
+                } else if (k === 'custom_image') {
+                    const {bytes, format} = parseCustomImage(rawVal);
+                    const sum = crc32(bytes);
+                    let uploadStarted = false;
+                    try {
+                        await entity.command(PANEL_CLUSTER, 'imgBegin', {totalLen: bytes.length, crc32: sum, format});
+                        uploadStarted = true;
+                        for (let off = 0; off < bytes.length; off += IMG_CHUNK_BYTES) {
+                            const chunk = Array.from(bytes.subarray(off, off + IMG_CHUNK_BYTES));
+                            await entity.command(PANEL_CLUSTER, 'imgData', {offset: off, chunk});
+                        }
+                        await entity.command(PANEL_CLUSTER, 'imgEnd', {});
+                        uploadStarted = false;
+                    } catch (err) {
+                        if (uploadStarted) {
+                            await entity.command(PANEL_CLUSTER, 'imgAbort', {}).catch(() => undefined);
+                        }
+                        throw err;
+                    }
+                    if (msg.layout === undefined && meta.state?.layout !== 'custom') {
+                        payload.layout = layoutByName.custom;
+                        state.layout = 'custom';
+                    }
                 } else if (k === 'line4' && activeLayout === 'chart') {
                     const str = encodeChartPoints(rawVal);
                     payload.line4 = str;
@@ -332,7 +407,27 @@ const definition = {
                 panelStatus:   {name: 'panelStatus',   ID: 0x000c, type: Zcl.DataType.UINT8},
                 rotation:      {name: 'rotation',      ID: 0x000d, type: Zcl.DataType.UINT8,    write: true, max: 0xff},
             },
-            commands: {},
+            commands: {
+                imgBegin: {
+                    name: 'imgBegin',
+                    ID: 0x10,
+                    parameters: [
+                        {name: 'totalLen', type: Zcl.DataType.UINT32},
+                        {name: 'crc32', type: Zcl.DataType.UINT32},
+                        {name: 'format', type: Zcl.DataType.UINT8},
+                    ],
+                },
+                imgData: {
+                    name: 'imgData',
+                    ID: 0x11,
+                    parameters: [
+                        {name: 'offset', type: Zcl.DataType.UINT32},
+                        {name: 'chunk', type: Zcl.BuffaloZclDataType.LIST_UINT8},
+                    ],
+                },
+                imgEnd: {name: 'imgEnd', ID: 0x12, parameters: []},
+                imgAbort: {name: 'imgAbort', ID: 0x13, parameters: []},
+            },
             commandsResponse: {},
         }),
     ],
@@ -355,6 +450,7 @@ const definition = {
         e.text('line2', ea.ALL).withDescription('classic: Line 2 | sensor: Header | alert: Body 1 | qr: Caption | chart: Big value'),
         e.text('line3', ea.ALL).withDescription('classic: Line 3 | sensor: Subtitle | alert: Body 2 | chart: Footer'),
         e.text('line4', ea.ALL).withDescription('classic: Line 4 | sensor: Footer | alert: Body 3 | chart: Numeric array or comma-separated numbers'),
+        e.text('custom_image', ea.SET).withDescription('Base64 UTF-8 ZBS1 multi-sensor 24h sparkline payload (<= 512 B)'),
         e.enum('accent', ea.ALL, ['normal', 'yellow', 'red']).withDescription('Accent / text colour'),
         e.binary('invert', ea.ALL, true, false).withDescription('Dark theme'),
         e.enum('rotation', ea.ALL, Object.keys(rotationByName)).withDescription('Display rotation (degrees)'),

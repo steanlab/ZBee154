@@ -28,6 +28,7 @@ class ZBee154PanelLayout(t.enum8):
     Alert = 0x02
     QR = 0x03
     Chart = 0x04
+    Custom = 0x05
 
 
 class ZBee154PanelStatus(t.enum8):
@@ -36,6 +37,7 @@ class ZBee154PanelStatus(t.enum8):
     LowBatterySkip = 0x02
     BusyTimeout = 0x03
     QRError = 0x04
+    ImgError = 0x05
 
 
 class ZBee154PanelRotation(t.enum8):
@@ -115,7 +117,7 @@ class ZBee154PanelCluster(CustomCluster):
         cluster_id=ZBee154PanelCluster.cluster_id,
         endpoint_id=1,
         min_value=0,
-        max_value=24,
+        max_value=32,
         step=1,
         translation_key="icon",
         fallback_name="Icon ID",
